@@ -83,7 +83,7 @@ const currentDate = new Date().toLocaleString("en-GB", {
 
       } catch (error) {
         return json({
-          error: "ULTRON couldn't connect to its AI brain."
+          error: error.message || String(error)
         }, 500);
       }
     }
