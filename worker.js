@@ -99,23 +99,43 @@ ${savedProfile ? JSON.stringify(savedProfile) : "No saved profile yet."}`
             max_tokens: 300
           }
         );
-const nameMatch = body.message.match(
-  /^\s*(?:my name is|call me)\s+([A-Za-z][A-Za-z'-]{0,39})\s*[.!?]?\s*$/i
-);
+const updatedProfile =
+  savedProfile && typeof savedProfile === "object"
+    ? savedProfile
+    : {};
 
-if (nameMatch) {
-  const updatedProfile =
-    savedProfile && typeof savedProfile === "object"
-      ? savedProfile
-      : {};
+const factPatterns = [
+  {
+    pattern: /^\s*my name is ([A-Za-z][A-Za-z'-]{0,39})\s*[.!?]?\s*$/i,
+    key: "name"
+  },
+  {
+    pattern: /^\s*i support ([A-Za-z0-9 .'-]{2,50})\s*[.!?]?\s*$/i,
+    key: "supportedTeam"
+  },
+  {
+    pattern: /^\s*my favourite colour is ([A-Za-z -]{2,30})\s*[.!?]?\s*$/i,
+    key: "favouriteColour"
+  },
+  {
+    pattern: /^\s*my favourite sport is ([A-Za-z -]{2,30})\s*[.!?]?\s*$/i,
+    key: "favouriteSport"
+  }
+];
 
-  updatedProfile.name = nameMatch[1];
+for (const item of factPatterns) {
+  const match = body.message.match(item.pattern);
 
-  await env.MEMORY.put(
-    profileKey,
-    JSON.stringify(updatedProfile)
-  );
+  if (match) {
+    updatedProfile[item.key] = match[1].trim();
+    break;
+  }
 }
+
+await env.MEMORY.put(
+  profileKey,
+  JSON.stringify(updatedProfile)
+);
         const reply = result.response || "I couldn't generate a response.";
 
 const updatedMemory = [
