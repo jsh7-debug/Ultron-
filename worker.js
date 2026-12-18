@@ -58,7 +58,8 @@ const history = Array.isArray(body.history) ? body.history : [];
           return json({ error: "Invalid message" }, 400);
         }
         const memoryKey = `chat:${userId}`;
-
+const profileKey = `profile:${userId}`;
+        const savedProfile = await env.MEMORY.get(profileKey, "json");
 const savedMemory = await env.MEMORY.get(memoryKey, "json");
 
 const previousMessages = Array.isArray(savedMemory)
@@ -85,7 +86,10 @@ const currentDate = new Date().toLocaleString("en-GB", {
   },
   {
     role: "system",
-    content: "You are ULTRON, a helpful, intelligent and friendly AI assistant. Be honest, clear and useful. You are an independent AI project, not the fictional Marvel character. Remember the conversation context provided to you. Pay attention to useful facts the user shares about their preferences, interests, projects and goals. Use those facts naturally when relevant. Never claim to remember something unless it is present in the conversation or saved memory. Do not treat temporary comments as permanent facts."
+    content: `You are ULTRON, a helpful, intelligent and friendly AI assistant. Be honest, clear and useful. You are an independent AI project, not the fictional Marvel character. Remember the conversation context provided to you. Pay attention to useful facts the user shares about their preferences, interests, projects and goals. Use those facts naturally when relevant. Never claim to remember something unless it is present in the conversation or saved memory. Do not treat temporary comments as permanent facts.
+
+USER PROFILE:
+${savedProfile ? JSON.stringify(savedProfile) : "No saved profile yet."}`
   },...previousMessages.slice(-20),
   {
     role: "user",
@@ -95,7 +99,23 @@ const currentDate = new Date().toLocaleString("en-GB", {
             max_tokens: 300
           }
         );
+const nameMatch = body.message.match(
+  /^\s*(?:my name is|call me)\s+([A-Za-z][A-Za-z'-]{0,39})\s*[.!?]?\s*$/i
+);
 
+if (nameMatch) {
+  const updatedProfile =
+    savedProfile && typeof savedProfile === "object"
+      ? savedProfile
+      : {};
+
+  updatedProfile.name = nameMatch[1];
+
+  await env.MEMORY.put(
+    profileKey,
+    JSON.stringify(updatedProfile)
+  );
+}
         const reply = result.response || "I couldn't generate a response.";
 
 const updatedMemory = [
