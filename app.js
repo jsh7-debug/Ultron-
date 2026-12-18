@@ -1,6 +1,13 @@
 
 const STORAGE_KEY = "ultron_chat_v1";
+const USER_ID_KEY = "ultron_user_id";
 
+let USER_ID = localStorage.getItem(USER_ID_KEY);
+
+if (!USER_ID) {
+  USER_ID = crypto.randomUUID();
+  localStorage.setItem(USER_ID_KEY, USER_ID);
+}
 const API_URL = "https://ultron-api-jsh7.jackshere2010.workers.dev";
 
 const messagesEl = document.getElementById("messages");
@@ -75,6 +82,7 @@ async function sendToUltron(message) {
     },
     body: JSON.stringify({
       message,
+      userId: USER_ID,
       history: history.slice(0, -1)
     })
   });
