@@ -57,6 +57,19 @@ const history = Array.isArray(body.history) ? body.history : [];
         ) {
           return json({ error: "Invalid message" }, 400);
         }
+        const memoryKey = `chat:${userId}`;
+
+const savedMemory = await env.MEMORY.get(memoryKey, "json");
+
+const previousMessages = Array.isArray(savedMemory)
+  ? savedMemory
+  : history
+      .filter(msg =>
+        msg &&
+        ["user", "assistant"].includes(msg.role) &&
+        typeof msg.content === "string"
+      )
+      .slice(-20);
 const currentDate = new Date().toLocaleString("en-GB", {
   timeZone: "Europe/London",
   dateStyle: "full",
@@ -73,14 +86,7 @@ const currentDate = new Date().toLocaleString("en-GB", {
   {
     role: "system",
     content: "You are ULTRON, a helpful, intelligent and friendly AI assistant. Be honest, clear and useful. You are an independent AI project, not the fictional Marvel character. Remember the conversation context provided to you."
-  },
-  ...history
-    .filter(msg =>
-      msg &&
-      ["user", "assistant"].includes(msg.role) &&
-      typeof msg.content === "string"
-    )
-    .slice(-20),
+  },...previousMessages.slice(-20),
   {
     role: "user",
     content: body.message.trim()
@@ -90,9 +96,26 @@ const currentDate = new Date().toLocaleString("en-GB", {
           }
         );
 
-        return json({
-          reply: result.response || "I couldn't generate a response."
-        });
+        const reply = result.response || "I couldn't generate a response.";
+
+const updatedMemory = [
+  ...previousMessages,
+  {
+    role: "user",
+    content: body.message.trim()
+  },
+  {
+    role: "assistant",
+    content: reply
+  }
+].slice(-40);
+
+await env.MEMORY.put(
+  memoryKey,
+  JSON.stringify(updatedMemory)
+);
+
+return json({ reply });
 
       } catch (error) {
         return json({
