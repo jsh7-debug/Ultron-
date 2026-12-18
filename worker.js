@@ -43,8 +43,9 @@ export default {
 
     if (request.method === "POST" && url.pathname === "/api/chat") {
       try {
-        const body = await request.json();
-
+        
+const body = await request.json();
+const history = Array.isArray(body.history) ? body.history : [];
         if (
           typeof body.message !== "string" ||
           !body.message.trim() ||
