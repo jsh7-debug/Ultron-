@@ -45,6 +45,10 @@ export default {
       try {
         
 const body = await request.json();
+        const userId = body.userId;
+        if (typeof userId !== "string" || userId.length > 100) {
+  return json({ error: "Invalid user ID" }, 400);
+}
 const history = Array.isArray(body.history) ? body.history : [];
         if (
           typeof body.message !== "string" ||
