@@ -1,52 +1,87 @@
 
-export default {
-  async fetch(request) {
-    const cors = {
-      "Access-Control-Allow-Origin": "https://jsh7-debug.github.io",
+const ALLOWED_ORIGIN = "https://jsh7-debug.github.io";
+
+function json(data, status = 200) {
+  return Response.json(data, {
+    status,
+    headers: {
+      "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
-    };
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Vary": "Origin"
+    }
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin");
+
+    if (origin && origin !== ALLOWED_ORIGIN) {
+      return Response.json({ error: "Forbidden" }, { status: 403 });
+    }
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { headers: cors });
+      return new Response(null, {
+        headers: {
+          "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type"
+        }
+      });
     }
 
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/") {
-      return Response.json({
+      return json({
         name: "ULTRON",
         status: "online",
-        aiConnected: false
-      }, { headers: cors });
+        aiConnected: true
+      });
     }
 
     if (request.method === "POST" && url.pathname === "/api/chat") {
       try {
         const body = await request.json();
 
-        if (typeof body.message !== "string" || !body.message.trim()) {
-          return Response.json(
-            { error: "Message required" },
-            { status: 400, headers: cors }
-          );
+        if (
+          typeof body.message !== "string" ||
+          !body.message.trim() ||
+          body.message.length > 4000
+        ) {
+          return json({ error: "Invalid message" }, 400);
         }
 
-        return Response.json({
-          reply: "ULTRON is online. My AI brain is not connected yet."
-        }, { headers: cors });
-
-      } catch {
-        return Response.json(
-          { error: "Invalid request" },
-          { status: 400, headers: cors }
+        const result = await env.AI.run(
+          "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+          {
+            messages: [
+              {
+                role: "system",
+                content: "You are ULTRON, a helpful, intelligent and friendly AI assistant. Be honest, clear and useful. You are an independent AI project, not the fictional Marvel character."
+              },
+              {
+                role: "user",
+                content: body.message.trim()
+              }
+            ],
+            max_tokens: 300
+          }
         );
+
+        return json({
+          reply: result.response || "I couldn't generate a response."
+        });
+
+      } catch (error) {
+        return json({
+          error: "ULTRON couldn't connect to its AI brain."
+        }, 500);
       }
     }
 
-    return Response.json(
-      { error: "Not found" },
-      { status: 404, headers: cors }
-    );
+    return json({ error: "Not found" }, 404);
   }
 };
+
