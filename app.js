@@ -1,12 +1,15 @@
 
 const STORAGE_KEY = "ultron_chat_v1";
 
+const API_URL = "https://ultron-api-jsh7.jackshere2010.workers.dev";
+
 const messagesEl = document.getElementById("messages");
 const form = document.getElementById("chatForm");
 const input = document.getElementById("messageInput");
 const welcome = document.getElementById("welcome");
 
 let history = [];
+let busy = false;
 
 function addMessage(role, text) {
   const item = document.createElement("div");
@@ -14,7 +17,7 @@ function addMessage(role, text) {
 
   const speaker = document.createElement("span");
   speaker.className = "speaker";
-  speaker.textContent = role === "user" ? "YOU" : "ULTRON · DEMO";
+  speaker.textContent = role === "user" ? "YOU" : "ULTRON";
 
   const body = document.createElement("div");
   body.textContent = text;
@@ -37,20 +40,6 @@ function addMessage(role, text) {
   item.scrollIntoView({ behavior: "smooth", block: "end" });
 }
 
-function reply(text) {
-  const lower = text.toLowerCase();
-
-  if (lower.includes("hello") || lower.includes("hi")) {
-    return "Hello. ULTRON systems online. How can I assist?";
-  }
-
-  if (lower.includes("name")) {
-    return "I am ULTRON, your personal AI project.";
-  }
-
-  return "Message received. I am currently running in demo mode. My live AI connection is not installed yet.";
-}
-
 function renderSaved() {
   try {
     history = JSON.parse(
@@ -66,7 +55,7 @@ function renderSaved() {
 
     const speaker = document.createElement("span");
     speaker.className = "speaker";
-    speaker.textContent = msg.role === "user" ? "YOU" : "ULTRON · DEMO";
+    speaker.textContent = msg.role === "user" ? "YOU" : "ULTRON";
 
     const body = document.createElement("div");
     body.textContent = msg.content;
@@ -78,19 +67,51 @@ function renderSaved() {
   welcome.hidden = history.length > 0;
 }
 
-form.addEventListener("submit", function(event) {
+async function sendToUltron(message) {
+  const response = await fetch(API_URL + "/api/chat", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ message })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "AI connection failed.");
+  }
+
+  return data.reply;
+}
+
+form.addEventListener("submit", async function(event) {
   event.preventDefault();
 
   const message = input.value.trim();
 
-  if (!message) return;
+  if (!message || busy) return;
+
+  busy = true;
+  input.disabled = true;
 
   addMessage("user", message);
   input.value = "";
 
-  setTimeout(function() {
-    addMessage("assistant", reply(message));
-  }, 300);
+  try {
+    const answer = await sendToUltron(message);
+    addMessage("assistant", answer);
+  } catch (error) {
+    addMessage(
+      "assistant",
+      "I couldn't connect to my AI brain. Please try again."
+    );
+    console.error("ULTRON error:", error);
+  } finally {
+    busy = false;
+    input.disabled = false;
+    input.focus();
+  }
 });
 
 document.getElementById("clearBtn").addEventListener("click", function() {
@@ -102,4 +123,5 @@ document.getElementById("clearBtn").addEventListener("click", function() {
 
 renderSaved();
 
-console.log("ULTRON successfully started.");
+console.log("ULTRON AI successfully started.");
+
