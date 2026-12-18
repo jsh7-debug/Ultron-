@@ -103,7 +103,46 @@ const updatedProfile =
   savedProfile && typeof savedProfile === "object"
     ? savedProfile
     : {};
+const forgetRequest = await env.AI.run(
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  {
+    messages: [
+      {
+        role: "system",
+        content: `Check whether the user explicitly asks ULTRON to forget or remove a stored personal fact. Return only JSON:
+{"forget":true,"key":"keyname"}
+If they do not, return:
+{"forget":false,"key":""}
+Only identify a key that exists in the supplied profile.`
+      },
+      {
+        role: "user",
+        content: `Profile: ${JSON.stringify(updatedProfile)}
+Message: ${body.message.trim()}`
+      }
+    ],
+    max_tokens: 80
+  }
+);
 
+try {
+  const forgetData = JSON.parse(forgetRequest.response);
+
+  if (
+    forgetData.forget === true &&
+    typeof forgetData.key === "string" &&
+    Object.prototype.hasOwnProperty.call(updatedProfile, forgetData.key)
+  ) {
+    delete updatedProfile[forgetData.key];
+
+    await env.MEMORY.put(
+      profileKey,
+      JSON.stringify(updatedProfile)
+    );
+  }
+} catch (error) {
+  // Keep existing memories if detection fails.
+}
 const extraction = await env.AI.run(
   "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   {
