@@ -104,32 +104,43 @@ const updatedProfile =
     ? savedProfile
     : {};
 
-const factPatterns = [
+const extraction = await env.AI.run(
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   {
-    pattern: /^\s*my name is ([A-Za-z][A-Za-z'-]{0,39})\s*[.!?]?\s*$/i,
-    key: "name"
-  },
-  {
-    pattern: /^\s*i support ([A-Za-z0-9 .'-]{2,50})\s*[.!?]?\s*$/i,
-    key: "supportedTeam"
-  },
-  {
-    pattern: /^\s*my favourite colour is ([A-Za-z -]{2,30})\s*[.!?]?\s*$/i,
-    key: "favouriteColour"
-  },
-  {
-    pattern: /^\s*my favourite sport is ([A-Za-z -]{2,30})\s*[.!?]?\s*$/i,
-    key: "favouriteSport"
+    messages: [
+      {
+        role: "system",
+        content: `Extract only useful, non-sensitive facts the user explicitly states about themselves. Do not infer facts. Ignore sensitive personal information. Return only valid JSON with a "facts" object. Use short keys such as interests, goals, hobbies and preferences. Return {"facts":{}} if there are no suitable facts.`
+      },
+      {
+        role: "user",
+        content: body.message.trim()
+      }
+    ],
+    max_tokens: 150
   }
-];
+);
 
-for (const item of factPatterns) {
-  const match = body.message.match(item.pattern);
+try {
+  const extracted = JSON.parse(extraction.response);
 
-  if (match) {
-    updatedProfile[item.key] = match[1].trim();
-    break;
+  if (
+    extracted.facts &&
+    typeof extracted.facts === "object" &&
+    !Array.isArray(extracted.facts)
+  ) {
+    for (const [key, value] of Object.entries(extracted.facts)) {
+      if (
+        /^[a-zA-Z]{2,30}$/.test(key) &&
+        typeof value === "string" &&
+        value.length <= 150
+      ) {
+        updatedProfile[key] = value;
+      }
+    }
   }
+} catch (error) {
+  // Keep existing profile if extraction fails.
 }
 
 await env.MEMORY.put(
