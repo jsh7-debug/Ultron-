@@ -104,7 +104,7 @@ form.addEventListener("submit", async function(event) {
   } catch (error) {
     addMessage(
       "assistant",
-      "I couldn't connect to my AI brain. Please try again."
+      error.message
     );
     console.error("ULTRON error:", error);
   } finally {
