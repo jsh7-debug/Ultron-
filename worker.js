@@ -152,7 +152,7 @@ try {
         typeof value === "string" &&
         value.length <= 150
       ) {
-        updatedProfile[key] = value;
+    updatedProfile[key.toLowerCase()] = value.trim();
       }
     }
   }
