@@ -52,11 +52,18 @@ export default {
         ) {
           return json({ error: "Invalid message" }, 400);
         }
-
+const currentDate = new Date().toLocaleString("en-GB", {
+  timeZone: "Europe/London",
+  dateStyle: "full",
+  timeStyle: "short"
+});
         const result = await env.AI.run(
           "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
           {
-            messages: [
+            messages: [{
+  role: "system",
+  content: `Today's date and time is ${currentDate}. You are ULTRON. Always use this date when answering questions about the current date or time.`
+},
               {
                 role: "system",
                 content: "You are ULTRON, a helpful, intelligent and friendly AI assistant. Be honest, clear and useful. You are an independent AI project, not the fictional Marvel character."
