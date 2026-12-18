@@ -61,19 +61,27 @@ const currentDate = new Date().toLocaleString("en-GB", {
         const result = await env.AI.run(
           "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
           {
-            messages: [{
-  role: "system",
-  content: `Today's date and time is ${currentDate}. You are ULTRON. Always use this date when answering questions about the current date or time.`
-},
-              {
-                role: "system",
-                content: "You are ULTRON, a helpful, intelligent and friendly AI assistant. Be honest, clear and useful. You are an independent AI project, not the fictional Marvel character."
-              },
-              {
-                role: "user",
-                content: body.message.trim()
-              }
-            ],
+           messages: [
+  {
+    role: "system",
+    content: `Today's date and time is ${currentDate}. You are ULTRON. Always use this date when answering questions about the current date or time.`
+  },
+  {
+    role: "system",
+    content: "You are ULTRON, a helpful, intelligent and friendly AI assistant. Be honest, clear and useful. You are an independent AI project, not the fictional Marvel character. Remember the conversation context provided to you."
+  },
+  ...history
+    .filter(msg =>
+      msg &&
+      ["user", "assistant"].includes(msg.role) &&
+      typeof msg.content === "string"
+    )
+    .slice(-20),
+  {
+    role: "user",
+    content: body.message.trim()
+  }
+],
             max_tokens: 300
           }
         );
