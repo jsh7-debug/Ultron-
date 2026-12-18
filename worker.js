@@ -110,14 +110,31 @@ const extraction = await env.AI.run(
     messages: [
       {
         role: "system",
-        content: `Extract only useful, non-sensitive facts the user explicitly states about themselves. Do not infer facts. Ignore sensitive personal information. Return only valid JSON with a "facts" object. Use short keys such as interests, goals, hobbies and preferences. Return {"facts":{}} if there are no suitable facts.`
+        content: `You manage ULTRON's user memory.
+
+Extract useful, non-sensitive facts explicitly stated by the user.
+
+IMPORTANT:
+- If the user corrects an existing fact, update it.
+- If the user changes a preference, replace the old preference.
+- Keep existing facts that have not changed.
+- Use consistent keys for the same subjects.
+- Never invent or infer facts.
+- Ignore sensitive personal information.
+- Return ONLY valid JSON in this format:
+{"facts":{"key":"value"}}
+- If there are no new or changed facts, return {"facts":{}}.`
       },
       {
         role: "user",
-        content: body.message.trim()
+        content: `Existing profile:
+${JSON.stringify(updatedProfile)}
+
+Latest message:
+${body.message.trim()}`
       }
     ],
-    max_tokens: 150
+    max_tokens: 200
   }
 );
 
@@ -140,7 +157,7 @@ try {
     }
   }
 } catch (error) {
-  // Keep existing profile if extraction fails.
+  // Keep existing memories if extraction fails.
 }
 
 await env.MEMORY.put(
