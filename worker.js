@@ -1,12 +1,12 @@
-const ALLOWED_ORIGIN = "https://jsh7-debug.github.io";
+const ALLOWED_ORIGINS = new Set(["https://jsh7-debug.github.io", "https://ultron.jackshere2010.workers.dev"]);
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const SESSION_SECONDS = 12 * 60 * 60;
 
-function json(data, status = 200) {
+function json(data, status = 200, origin = "https://jsh7-debug.github.io") {
   return Response.json(data, {
     status,
     headers: {
-      "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+      "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Vary": "Origin",
@@ -80,14 +80,14 @@ async function authorized(request, env) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
-    if (origin && origin !== ALLOWED_ORIGIN) {
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
       return Response.json({ error: "Forbidden" }, { status: 403 });
     }
 
     if (request.method === "OPTIONS") {
       return new Response(null, {
         headers: {
-          "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+          "Access-Control-Allow-Origin": responseOrigin,
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization",
           "Vary": "Origin"
@@ -95,15 +95,17 @@ export default {
       });
     }
 
+    const responseOrigin = origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://jsh7-debug.github.io";
+    const respond = (data, status = 200) => json(data, status, responseOrigin);
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/") {
-      return json({ name: "ULTRON", status: "online", aiConnected: true, authentication: "enabled" });
+      return respond({ name: "ULTRON", status: "online", aiConnected: true, authentication: "enabled" });
     }
 
     if (request.method === "POST" && url.pathname === "/api/login") {
       if (!env.ULTRON_OWNER_PASSWORD || !env.ULTRON_SESSION_SECRET) {
-        return json({ error: "ULTRON security setup is incomplete. Owner secrets must be configured in Cloudflare." }, 503);
+        return respond({ error: "ULTRON security setup is incomplete. Owner secrets must be configured in Cloudflare." }, 503);
       }
       try {
         const body = await request.json();
@@ -112,33 +114,33 @@ export default {
         const key = "login-attempts:owner";
         const record = await env.MEMORY.get(key, "json") || { count: 0, until: 0 };
         if (record.until > now && record.count >= 6) {
-          return json({ error: "Too many attempts. Wait 15 minutes and try again." }, 429);
+          return respond({ error: "Too many attempts. Wait 15 minutes and try again." }, 429);
         }
         const valid = await passwordMatches(password, env.ULTRON_OWNER_PASSWORD);
         if (!valid) {
           const next = record.until > now ? record : { count: 0, until: now + 15 * 60 * 1000 };
           next.count += 1;
           await env.MEMORY.put(key, JSON.stringify(next), { expirationTtl: 900 });
-          return json({ error: "Incorrect password." }, 401);
+          return respond({ error: "Incorrect password." }, 401);
         }
         await env.MEMORY.delete(key);
-        return json({ token: await issueToken(env.ULTRON_SESSION_SECRET), expiresIn: SESSION_SECONDS });
+        return respond({ token: await issueToken(env.ULTRON_SESSION_SECRET), expiresIn: SESSION_SECONDS });
       } catch {
-        return json({ error: "Unable to sign in." }, 400);
+        return respond({ error: "Unable to sign in." }, 400);
       }
     }
 
     if (request.method === "GET" && url.pathname === "/api/session") {
-      if (!(await authorized(request, env))) return json({ authenticated: false }, 401);
-      return json({ authenticated: true });
+      if (!(await authorized(request, env))) return respond({ authenticated: false }, 401);
+      return respond({ authenticated: true });
     }
 
     if (request.method === "POST" && url.pathname === "/api/chat") {
-      if (!(await authorized(request, env))) return json({ error: "Please sign in to ULTRON." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to ULTRON." }, 401);
       try {
         const body = await request.json();
         if (!body || typeof body.message !== "string" || !body.message.trim() || body.message.length > 4000) {
-          return json({ error: "Invalid message." }, 400);
+          return respond({ error: "Invalid message." }, 400);
         }
 
         const memoryKey = "chat:owner";
@@ -195,12 +197,12 @@ export default {
           { role: "assistant", content: reply }
         ].slice(-40);
         await env.MEMORY.put(memoryKey, JSON.stringify(updatedMemory));
-        return json({ reply });
+        return respond({ reply });
       } catch {
-        return json({ error: "ULTRON encountered a server error. Please try again." }, 500);
+        return respond({ error: "ULTRON encountered a server error. Please try again." }, 500);
       }
     }
 
-    return json({ error: "Not found" }, 404);
+    return respond({ error: "Not found" }, 404);
   }
 };
