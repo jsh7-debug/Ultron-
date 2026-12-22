@@ -316,6 +316,7 @@ form.addEventListener("submit", async event => {
       try { const key = chatStorageKey(); if (key) localStorage.setItem(key, JSON.stringify(history.slice(-80))); } catch {}
       welcome.hidden = history.length > 0;
     }
+    loadHistory();
   } catch (error) {
     thinking.remove();
     addMessage("assistant", error.message);
