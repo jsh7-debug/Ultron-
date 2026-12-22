@@ -141,7 +141,7 @@ async function refreshSystemStatus() {
 
 
 function speakReply(text) {
-  if (!voiceOutputEnabled || !("speechSynthesis" in window)) return;
+  if (!voiceOutputEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance !== "function") return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-GB";
@@ -157,17 +157,23 @@ function initialiseVoice() {
   }
   const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SpeechRecognitionAPI) {
-    recognition = new SpeechRecognitionAPI();
-    recognition.lang = "en-GB";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.onstart = () => { listening = true; mic.textContent = "STOP"; };
-    recognition.onresult = event => {
-      const transcript = event.results?.[0]?.[0]?.transcript;
-      if (transcript) { input.value = transcript; input.focus(); }
-    };
-    recognition.onerror = () => { listening = false; mic.textContent = "MIC"; };
-    recognition.onend = () => { listening = false; mic.textContent = "MIC"; };
+    try {
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = "en-GB";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.onstart = () => { listening = true; mic.textContent = "STOP"; };
+      recognition.onresult = event => {
+        const transcript = event.results?.[0]?.[0]?.transcript;
+        if (transcript) { input.value = transcript; input.focus(); }
+      };
+      recognition.onerror = () => { listening = false; mic.textContent = "MIC"; };
+      recognition.onend = () => { listening = false; mic.textContent = "MIC"; };
+    } catch {
+      recognition = null;
+      mic.disabled = true;
+      mic.title = "Voice input could not be started in this browser.";
+    }
   } else {
     mic.disabled = true;
     mic.title = "Voice input is not supported by this browser.";
