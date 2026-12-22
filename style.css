@@ -37,3 +37,7 @@ footer { color:#657084;font-size:8px;text-align:center;letter-spacing:.1em;paddi
   50% { opacity:1; transform:scale(1.18); box-shadow:0 0 10px #f04452, 0 0 22px #f0445288; }
 }
 @media (prefers-reduced-motion: reduce) { .thinking-dot { animation:none; opacity:1; } }
+
+.history-select { max-width:120px; min-width:76px; height:40px; padding:0 7px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:11px; font-size:9px; letter-spacing:.06em; }
+.history-select:disabled { opacity:.4; }
+.composer button:disabled { opacity:.4; }
