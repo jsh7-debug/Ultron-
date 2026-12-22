@@ -114,22 +114,58 @@ function showThinking() {
   return indicator;
 }
 
-async function sendToUltron(message) {
+async function sendToUltron(message, onText) {
   const response = await fetch(API_URL + "/api/chat", { cache: "no-store",
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
     body: JSON.stringify({ message })
   });
-  const data = await response.json();
   if (!response.ok) {
+    let messageText = "AI connection failed.";
+    try { messageText = (await response.json()).error || messageText; } catch {}
     if (response.status === 401) {
       token = null;
       sessionStorage.removeItem(TOKEN_KEY);
       setSignedIn(false);
     }
-    throw new Error(data.error || "AI connection failed.");
+    throw new Error(messageText);
   }
-  return data.reply;
+  if (!response.body) throw new Error("Streaming is not supported by this browser.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let reply = "";
+  let pendingChars = "";
+  const reveal = async text => {
+    pendingChars += text;
+    while (pendingChars.length) {
+      const character = pendingChars[0];
+      pendingChars = pendingChars.slice(1);
+      reply += character;
+      onText(character);
+      await new Promise(resolve => setTimeout(resolve, 7));
+    }
+  };
+  const processLine = async line => {
+    if (!line.startsWith("data:")) return;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === "[DONE]") return;
+    try {
+      const part = JSON.parse(payload);
+      if (typeof part.response === "string") await reveal(part.response);
+    } catch {}
+  };
+  while (true) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+    for (const line of lines) await processLine(line.trimEnd());
+    if (done) break;
+  }
+  if (buffer.trim()) await processLine(buffer.trimEnd());
+  if (!reply) throw new Error("ULTRON returned an empty response. Please try again.");
+  return reply;
 }
 
 loginForm.addEventListener("submit", async event => {
@@ -151,10 +187,27 @@ form.addEventListener("submit", async event => {
   addMessage("user", message);
   input.value = "";
   const thinking = showThinking();
+  let assistantBody = null;
   try {
-    const reply = await sendToUltron(message);
-    thinking.remove();
-    addMessage("assistant", reply);
+    const reply = await sendToUltron(message, character => {
+      if (!assistantBody) {
+        thinking.classList.remove("thinking");
+        const speaker = thinking.querySelector(".speaker");
+        if (speaker) speaker.textContent = "ULTRON";
+        assistantBody = document.createElement("div");
+        thinking.appendChild(assistantBody);
+      }
+      assistantBody.textContent += character;
+      thinking.scrollIntoView({ behavior: "smooth", block: "end" });
+    });
+    if (!assistantBody) {
+      thinking.remove();
+      addMessage("assistant", reply);
+    } else {
+      history.push({ role: "assistant", content: reply });
+      try { const key = chatStorageKey(); if (key) localStorage.setItem(key, JSON.stringify(history.slice(-80))); } catch {}
+      welcome.hidden = history.length > 0;
+    }
   } catch (error) {
     thinking.remove();
     addMessage("assistant", error.message);
