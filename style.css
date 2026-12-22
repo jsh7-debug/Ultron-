@@ -41,3 +41,5 @@ footer { color:#657084;font-size:8px;text-align:center;letter-spacing:.1em;paddi
 .history-select { max-width:120px; min-width:76px; height:40px; padding:0 7px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:11px; font-size:9px; letter-spacing:.06em; }
 .history-select:disabled { opacity:.4; }
 .composer button:disabled { opacity:.4; }
+
+.shutdown-notice { margin:12px 0; padding:12px 14px; border:1px solid #8b4a31; border-radius:12px; background:#2a1a16; color:#ffc39b; font-size:12px; line-height:1.5; }
