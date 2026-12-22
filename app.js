@@ -1,6 +1,6 @@
 const STORAGE_KEY = "ultron_chat_v1";
 const TOKEN_KEY = "ultron_session";
-const API_URL = "";
+const API_URL = "https://ultron-api-jsh7.jackshere2010.workers.dev";
 
 const messagesEl = document.getElementById("messages");
 const form = document.getElementById("chatForm");
