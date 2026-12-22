@@ -16,6 +16,9 @@ let history = [];
 let busy = false;
 let viewingHistory = false;
 let shutdownActive = false;
+let voiceOutputEnabled = false;
+let recognition = null;
+let listening = false;
 let token = sessionStorage.getItem(TOKEN_KEY);
 
 function setSignedIn(value) {
@@ -34,6 +37,7 @@ function setSignedIn(value) {
   }
   input.disabled = !value || shutdownActive || viewingHistory;
   document.getElementById("sendBtn").disabled = !value || shutdownActive || viewingHistory;
+  document.getElementById("voiceBtn").disabled = !value || !recognition || shutdownActive || viewingHistory;
 }
 
 function chatStorageKey() {
@@ -131,7 +135,56 @@ async function refreshSystemStatus() {
     document.getElementById("shutdownNotice").hidden = !shutdownActive;
     input.disabled = shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = shutdownActive || viewingHistory;
+    document.getElementById("voiceBtn").disabled = !recognition || shutdownActive || viewingHistory;
   } catch {}
+}
+
+
+function speakReply(text) {
+  if (!voiceOutputEnabled || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "en-GB";
+  window.speechSynthesis.speak(utterance);
+}
+
+function initialiseVoice() {
+  const toggle = document.getElementById("voiceToggle");
+  const mic = document.getElementById("voiceBtn");
+  if (!("speechSynthesis" in window)) {
+    toggle.disabled = true;
+    toggle.textContent = "VOICE N/A";
+  }
+  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognitionAPI) {
+    recognition = new SpeechRecognitionAPI();
+    recognition.lang = "en-GB";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.onstart = () => { listening = true; mic.textContent = "STOP"; };
+    recognition.onresult = event => {
+      const transcript = event.results?.[0]?.[0]?.transcript;
+      if (transcript) { input.value = transcript; input.focus(); }
+    };
+    recognition.onerror = () => { listening = false; mic.textContent = "MIC"; };
+    recognition.onend = () => { listening = false; mic.textContent = "MIC"; };
+  } else {
+    mic.disabled = true;
+    mic.title = "Voice input is not supported by this browser.";
+  }
+  toggle.addEventListener("click", () => {
+    if (!("speechSynthesis" in window)) return;
+    voiceOutputEnabled = !voiceOutputEnabled;
+    toggle.textContent = voiceOutputEnabled ? "VOICE ON" : "VOICE OFF";
+    if (!voiceOutputEnabled) window.speechSynthesis.cancel();
+  });
+  mic.addEventListener("click", () => {
+    if (!recognition || shutdownActive || viewingHistory) return;
+    try {
+      if (listening) recognition.stop();
+      else recognition.start();
+    } catch {}
+  });
 }
 
 async function loadHistory() {
@@ -316,6 +369,7 @@ form.addEventListener("submit", async event => {
       try { const key = chatStorageKey(); if (key) localStorage.setItem(key, JSON.stringify(history.slice(-80))); } catch {}
       welcome.hidden = history.length > 0;
     }
+    if (voiceOutputEnabled) speakReply(reply);
     loadHistory();
   } catch (error) {
     thinking.remove();
@@ -345,6 +399,7 @@ document.getElementById("shutdownBtn").addEventListener("click", async () => {
     document.getElementById("shutdownNotice").hidden = !shutdownActive;
     input.disabled = shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = shutdownActive || viewingHistory;
+    document.getElementById("voiceBtn").disabled = !recognition || shutdownActive || viewingHistory;
   } catch (error) {
     alert(error.message);
   } finally { button.disabled = false; }
@@ -386,6 +441,8 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
     }
   } catch {}
   token = null;
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (recognition && listening) recognition.stop();
   sessionStorage.removeItem(TOKEN_KEY);
   history = [];
   messagesEl.replaceChildren();
@@ -400,5 +457,6 @@ document.querySelectorAll(".suggestion").forEach(button => {
   });
 });
 
+initialiseVoice();
 validateSession();
 console.log("ULTRON interface initialised.");
