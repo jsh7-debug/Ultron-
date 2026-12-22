@@ -170,7 +170,9 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/history") {
       if (!(await authorized(request, env))) return respond({ error: "Please sign in to ULTRON." }, 401);
       try {
-        const listed = await env.MEMORY.list({ prefix: "chat:", limit: 50 });
+        const requestedCursor = url.searchParams.get("cursor");
+        if (requestedCursor && requestedCursor.length > 2048) return respond({ error: "Invalid history cursor." }, 400);
+        const listed = await env.MEMORY.list({ prefix: "chat:", limit: 50, ...(requestedCursor ? { cursor: requestedCursor } : {}) });
         const conversations = await Promise.all(listed.keys.map(async item => {
           const id = item.name.slice(5);
           if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
