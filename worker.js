@@ -178,9 +178,6 @@ export default {
           timeZone: "Europe/London", dateStyle: "full", timeStyle: "short"
         });
         const profile = savedProfile && typeof savedProfile === "object" ? savedProfile : {};
-        const currentDate = new Date().toLocaleString("en-GB", {
-          timeZone: "Europe/London", dateStyle: "full", timeStyle: "short"
-        });
 
         const result = await env.AI.run(MODEL, { messages: [
           { role: "system", content: `Today's date and time is ${currentDate}. You are ULTRON. Always use this date when answering questions about the current date or time.` },
