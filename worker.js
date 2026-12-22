@@ -244,7 +244,8 @@ export default {
           })());
         }
         return respond({ reply });
-      } catch {
+      } catch (error) {
+        console.error("ULTRON chat request failed:", error);
         return respond({ error: "ULTRON encountered a server error. Please try again." }, 500);
       }
     }
