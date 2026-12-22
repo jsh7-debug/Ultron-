@@ -295,7 +295,7 @@ async function sendToUltron(message, onText) {
     for (const character of text) {
       reply += character;
       onText(character);
-      await new Promise(resolve => setTimeout(resolve, 8));
+      await new Promise(resolve => setTimeout(resolve, 2));
     }
   };
   const parsePayload = async payload => {
