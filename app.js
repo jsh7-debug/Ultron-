@@ -14,12 +14,14 @@ const appShell = document.querySelector(".app-shell");
 
 let history = [];
 let busy = false;
+let viewingHistory = false;
 let token = sessionStorage.getItem(TOKEN_KEY);
 
 function setSignedIn(value) {
   appShell.classList.toggle("signed-out", !value);
   loginPanel.hidden = value;
   document.getElementById("clearBtn").disabled = !value;
+  document.getElementById("historySelect").disabled = !value;
 }
 
 function chatStorageKey() {
@@ -74,6 +76,10 @@ async function signIn(password) {
   messagesEl.replaceChildren();
   welcome.hidden = false;
   setSignedIn(true);
+  document.getElementById("historySelect").value = "";
+  viewingHistory = false;
+  document.getElementById("newChatBtn").hidden = true;
+  loadHistory();
   passwordInput.value = "";
   loginError.textContent = "";
 }
@@ -87,6 +93,7 @@ async function validateSession() {
     if (!response.ok) throw new Error("Session expired");
     setSignedIn(true);
     renderSaved();
+    loadHistory();
   } catch {
     token = null;
     sessionStorage.removeItem(TOKEN_KEY);
@@ -94,6 +101,56 @@ async function validateSession() {
     messagesEl.replaceChildren();
     welcome.hidden = false;
     setSignedIn(false);
+  }
+}
+
+
+async function loadHistory() {
+  const select = document.getElementById("historySelect");
+  if (!token) return;
+  try {
+    const response = await fetch(API_URL + "/api/history", {
+      cache: "no-store", headers: { Authorization: "Bearer " + token }
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    select.replaceChildren(new Option("HISTORY", ""));
+    for (const conversation of data.conversations || []) {
+      const date = conversation.updatedAt ? new Date(conversation.updatedAt).toLocaleDateString("en-GB") + " · " : "";
+      select.add(new Option(date + conversation.title, conversation.id));
+    }
+  } catch {}
+}
+
+async function openHistory(id) {
+  if (!id || !token) return;
+  try {
+    const response = await fetch(API_URL + "/api/history/" + encodeURIComponent(id), {
+      cache: "no-store", headers: { Authorization: "Bearer " + token }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to open conversation.");
+    viewingHistory = true;
+    messagesEl.replaceChildren();
+    for (const msg of data.messages || []) {
+      if (!msg || !["user", "assistant"].includes(msg.role) || typeof msg.content !== "string") continue;
+      const item = document.createElement("div");
+      item.className = "message " + msg.role;
+      const speaker = document.createElement("span");
+      speaker.className = "speaker";
+      speaker.textContent = msg.role === "user" ? "YOU" : "ULTRON";
+      const body = document.createElement("div");
+      body.textContent = msg.content;
+      item.append(speaker, body);
+      messagesEl.appendChild(item);
+    }
+    welcome.hidden = true;
+    input.disabled = true;
+    document.getElementById("sendBtn").disabled = true;
+    document.getElementById("newChatBtn").hidden = false;
+  } catch (error) {
+    alert(error.message);
+    document.getElementById("historySelect").value = "";
   }
 }
 
@@ -203,7 +260,7 @@ loginForm.addEventListener("submit", async event => {
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const message = input.value.trim();
-  if (!message || busy || !token) return;
+  if (!message || busy || !token || viewingHistory) return;
   busy = true;
   input.disabled = true;
   addMessage("user", message);
@@ -236,7 +293,23 @@ form.addEventListener("submit", async event => {
   } finally { busy = false; input.disabled = false; input.focus(); }
 });
 
+document.getElementById("newChatBtn").addEventListener("click", () => {
+  viewingHistory = false;
+  document.getElementById("historySelect").value = "";
+  document.getElementById("newChatBtn").hidden = true;
+  input.disabled = false;
+  document.getElementById("sendBtn").disabled = false;
+  renderSaved();
+  input.focus();
+});
+
+document.getElementById("historySelect").addEventListener("change", event => {
+  if (event.target.value) openHistory(event.target.value);
+  else if (viewingHistory) document.getElementById("newChatBtn").click();
+});
+
 document.getElementById("clearBtn").addEventListener("click", () => {
+  if (viewingHistory) return;
   history = [];
   const key = chatStorageKey();
   if (key) localStorage.removeItem(key);
