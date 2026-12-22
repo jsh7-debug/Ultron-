@@ -133,7 +133,17 @@ document.getElementById("clearBtn").addEventListener("click", () => {
   welcome.hidden = false;
 });
 
-document.getElementById("logoutBtn").addEventListener("click", () => {
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  const activeToken = token;
+  try {
+    if (activeToken) {
+      await fetch(API_URL + "/api/logout", {
+        method: "POST",
+        cache: "no-store",
+        headers: { Authorization: "Bearer " + activeToken }
+      });
+    }
+  } catch {}
   token = null;
   sessionStorage.removeItem(TOKEN_KEY);
   setSignedIn(false);
