@@ -139,7 +139,7 @@ async function sendToUltron(message, onText) {
     for (const character of text) {
       reply += character;
       onText(character);
-      await new Promise(resolve => setTimeout(resolve, 12));
+      await new Promise(resolve => setTimeout(resolve, 8));
     }
   };
   const parsePayload = async payload => {
