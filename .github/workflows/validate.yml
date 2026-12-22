@@ -24,4 +24,4 @@ jobs:
           node --check app.js
           node --check worker.js
       - name: Check frontend entry point
-        run: grep -q 'app.js?v=9' index.html
+        run: grep -Eq 'app.js\\?v=[0-9]+' index.html
