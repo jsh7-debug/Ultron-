@@ -231,8 +231,8 @@ export default {
           ctx.waitUntil((async () => {
             try {
               const extraction = await env.AI.run(MODEL, { messages: [
-                { role: "system", content: "Extract only useful, non-sensitive facts explicitly stated by the user in the latest message. Never infer or invent facts. Ignore sensitive details. Return only JSON: {\\"facts\\":{\\"key\\":\\"value\\"}}." },
-                { role: "user", content: "Existing profile: " + JSON.stringify(updatedProfile) + "\\nLatest message: " + body.message.trim() }
+                { role: "system", content: "Extract only useful, non-sensitive facts explicitly stated by the user in the latest message. Never infer or invent facts. Ignore sensitive details. Return only JSON: {\"facts\":{\"key\":\"value\"}}." },
+                { role: "user", content: "Existing profile: " + JSON.stringify(updatedProfile) + "\nLatest message: " + body.message.trim() }
               ], max_tokens: 160 });
               const parsed = JSON.parse(extraction.response || "{}");
               const facts = parsed.facts && typeof parsed.facts === "object" && !Array.isArray(parsed.facts) ? parsed.facts : {};
