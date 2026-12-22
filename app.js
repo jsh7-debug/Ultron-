@@ -380,7 +380,13 @@ form.addEventListener("submit", async event => {
   } catch (error) {
     thinking.remove();
     addMessage("assistant", error.message);
-  } finally { busy = false; input.disabled = false; input.focus(); }
+  } finally {
+    busy = false;
+    input.disabled = !token || shutdownActive || viewingHistory;
+    document.getElementById("sendBtn").disabled = !token || shutdownActive || viewingHistory;
+    document.getElementById("voiceBtn").disabled = !token || !recognition || shutdownActive || viewingHistory;
+    if (token && !shutdownActive && !viewingHistory) input.focus();
+  }
 });
 
 
