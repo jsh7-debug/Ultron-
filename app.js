@@ -22,6 +22,9 @@ function setSignedIn(value) {
   loginPanel.hidden = value;
   document.getElementById("clearBtn").disabled = !value;
   document.getElementById("historySelect").disabled = !value;
+  input.disabled = !value;
+  document.getElementById("sendBtn").disabled = !value;
+  if (!value) document.getElementById("newChatBtn").hidden = true;
 }
 
 function chatStorageKey() {
