@@ -237,7 +237,7 @@ export default {
           { role: "user", content: body.message.trim() }
         ], max_tokens: 600, temperature: 0.65, top_p: 0.9 });
         const reply = result.response || "I couldn't generate a response.";
-        const updatedMemory = forgetHandled ? [] : [...previousMessages,
+        const updatedMemory = [...previousMessages,
           { role: "user", content: body.message.trim() },
           { role: "assistant", content: reply }
         ].slice(-40);
@@ -255,10 +255,12 @@ export default {
               ], max_tokens: 160 });
               const parsed = JSON.parse(extraction.response || "{}");
               const facts = parsed.facts && typeof parsed.facts === "object" && !Array.isArray(parsed.facts) ? parsed.facts : {};
+              const latestProfile = await env.MEMORY.get(profileKey, "json");
+              const mergedProfile = latestProfile && typeof latestProfile === "object" ? latestProfile : {};
               for (const [key, value] of Object.entries(facts)) {
-                if (/^[a-zA-Z]{2,30}$/.test(key) && typeof value === "string" && value.length <= 150) updatedProfile[key.toLowerCase()] = value.trim();
+                if (/^[a-zA-Z]{2,30}$/.test(key) && typeof value === "string" && value.length <= 150) mergedProfile[key.toLowerCase()] = value.trim();
               }
-              await env.MEMORY.put(profileKey, JSON.stringify(updatedProfile));
+              await env.MEMORY.put(profileKey, JSON.stringify(mergedProfile));
             } catch {}
           })());
         }
