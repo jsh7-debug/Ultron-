@@ -17,6 +17,7 @@
         <p><span class="status-dot"></span> OWNER-ONLY PERSONAL AI</p>
       </div>
       <select id="historySelect" class="history-select" aria-label="Previous conversations" disabled><option value="">HISTORY</option></select>
+      <button id="voiceToggle" class="text-button" type="button">VOICE OFF</button>
       <button id="shutdownBtn" class="text-button" type="button" hidden>SHUT DOWN</button>
       <button id="newChatBtn" class="text-button" type="button" hidden>NEW CHAT</button>
       <button id="logoutBtn" class="text-button" type="button">LOG OUT</button>
@@ -51,10 +52,11 @@
     <form id="chatForm" class="composer">
       <label class="sr-only" for="messageInput">Message ULTRON</label>
       <textarea id="messageInput" rows="1" placeholder="Message ULTRON..." maxlength="4000"></textarea>
+      <button id="voiceBtn" class="voice-button" type="button" aria-label="Speak a message" title="Voice input">MIC</button>
       <button id="sendBtn" type="submit" aria-label="Send message">↑</button>
     </form>
     <footer>ULTRON IS YOUR PRIVATE DEVELOPMENT PROJECT · YOU CONTROL ITS FEATURES</footer>
   </main>
-  <script src="./app.js?v=11"></script>
+  <script src="./app.js?v=12"></script>
 </body>
 </html>
