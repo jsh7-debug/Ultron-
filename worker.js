@@ -31,17 +31,20 @@ async function hmacKey(secret) {
     { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 
-async function issueToken(secret) {
+async function issueToken(secret, memory) {
+  const sessionId = crypto.randomUUID();
   const payload = b64url(new TextEncoder().encode(JSON.stringify({
     sub: "owner",
+    sid: sessionId,
     exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
   })));
   const signature = await crypto.subtle.sign("HMAC", await hmacKey(secret),
     new TextEncoder().encode(payload));
+  await memory.put("session:" + sessionId, "active", { expirationTtl: SESSION_SECONDS });
   return payload + "." + b64url(new Uint8Array(signature));
 }
 
-async function verifyToken(token, secret) {
+async function verifyToken(token, secret, memory) {
   if (typeof token !== "string" || token.length > 1000) return false;
   const parts = token.split(".");
   if (parts.length !== 2) return false;
@@ -50,10 +53,21 @@ async function verifyToken(token, secret) {
       fromB64url(parts[1]), new TextEncoder().encode(parts[0]));
     if (!valid) return false;
     const payload = JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
-    return payload.sub === "owner" && Number.isInteger(payload.exp) &&
-      payload.exp > Math.floor(Date.now() / 1000);
+    if (payload.sub !== "owner" || typeof payload.sid !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(payload.sid) || !Number.isInteger(payload.exp) ||
+        payload.exp <= Math.floor(Date.now() / 1000)) return false;
+    return (await memory.get("session:" + payload.sid)) === "active";
   } catch {
     return false;
+  }
+}
+
+function getSessionId(token) {
+  try {
+    const payload = token.split(".")[0];
+    return JSON.parse(new TextDecoder().decode(fromB64url(payload))).sid;
+  } catch {
+    return null;
   }
 }
 
@@ -74,7 +88,7 @@ async function authorized(request, env) {
   if (!env.ULTRON_SESSION_SECRET) return false;
   const header = request.headers.get("Authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  return verifyToken(token, env.ULTRON_SESSION_SECRET);
+  return verifyToken(token, env.ULTRON_SESSION_SECRET, env.MEMORY);
 }
 
 export default {
@@ -125,7 +139,7 @@ export default {
           return respond({ error: "Incorrect password." }, 401);
         }
         await env.MEMORY.delete(key);
-        return respond({ token: await issueToken(env.ULTRON_SESSION_SECRET), expiresIn: SESSION_SECONDS });
+        return respond({ token: await issueToken(env.ULTRON_SESSION_SECRET, env.MEMORY), expiresIn: SESSION_SECONDS });
       } catch {
         return respond({ error: "Unable to sign in." }, 400);
       }
@@ -134,6 +148,15 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/session") {
       if (!(await authorized(request, env))) return respond({ authenticated: false }, 401);
       return respond({ authenticated: true });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/logout") {
+      const header = request.headers.get("Authorization") || "";
+      const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+      if (!(await authorized(request, env))) return respond({ error: "Not signed in." }, 401);
+      const sessionId = getSessionId(token);
+      if (sessionId) await env.MEMORY.delete("session:" + sessionId);
+      return respond({ loggedOut: true });
     }
 
     if (request.method === "POST" && url.pathname === "/api/chat") {
