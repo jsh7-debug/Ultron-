@@ -4,25 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090b10">
-  <meta name="description" content="ULTRON personal AI workspace">
+  <meta name="description" content="Private owner-only ULTRON personal AI workspace">
   <title>ULTRON</title>
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
-  <main class="app-shell">
+  <main class="app-shell signed-out">
     <header class="topbar">
       <div class="brand-mark" aria-hidden="true">U</div>
       <div class="brand-copy">
         <h1>ULTRON</h1>
-        <p><span class="status-dot"></span> PERSONAL AI SYSTEM</p>
+        <p><span class="status-dot"></span> OWNER-ONLY PERSONAL AI</p>
       </div>
-      <button id="clearBtn" class="icon-button" aria-label="Clear conversation" title="Clear conversation">⌫</button>
+      <button id="logoutBtn" class="text-button" type="button">LOG OUT</button>
+      <button id="clearBtn" class="icon-button" aria-label="Clear conversation" title="Clear conversation" disabled>⌫</button>
     </header>
 
-    <section class="welcome" id="welcome">
-      <div class="eyebrow">SYSTEM ONLINE · DEVELOPMENT BUILD 0.1</div>
+    <section class="login-panel" id="loginPanel">
+      <div class="eyebrow">PRIVATE SYSTEM · OWNER AUTHENTICATION</div>
+      <h2>Welcome<br><span>back.</span></h2>
+      <p>Sign in to access your personal ULTRON workspace.</p>
+      <form id="loginForm" class="login-form">
+        <label for="passwordInput">OWNER PASSWORD</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" maxlength="256" required placeholder="Enter owner password">
+        <button type="submit">UNLOCK ULTRON</button>
+        <p id="loginError" class="login-error" role="status"></p>
+      </form>
+    </section>
+
+    <section class="welcome" id="welcome" hidden>
+      <div class="eyebrow">SYSTEM ONLINE · LIVE AI CONNECTED</div>
       <h2>What are we<br><span>building today?</span></h2>
-      <p>Your personal AI workspace. The interface is ready; live model intelligence will be connected in a later development step.</p>
+      <p>Your personal AI workspace. You control its features, memory and access.</p>
       <div class="quick-actions">
         <button class="suggestion" data-prompt="Help me plan the next development stage for ULTRON.">Plan ULTRON</button>
         <button class="suggestion" data-prompt="Help me design ULTRON's personality.">Design personality</button>
@@ -30,15 +43,14 @@
     </section>
 
     <section id="messages" class="messages" aria-live="polite" aria-label="Conversation"></section>
-
-    <div class="mode-note"><span class="status-dot"></span> DEMO MODE · CHAT HISTORY SAVED ON THIS DEVICE</div>
+    <div class="mode-note"><span class="status-dot"></span> PRIVATE SESSION · CHAT HISTORY SAVED ON THIS DEVICE</div>
     <form id="chatForm" class="composer">
       <label class="sr-only" for="messageInput">Message ULTRON</label>
       <textarea id="messageInput" rows="1" placeholder="Message ULTRON..." maxlength="4000"></textarea>
       <button id="sendBtn" type="submit" aria-label="Send message">↑</button>
     </form>
-    <footer>ULTRON IS A DEVELOPMENT PROJECT · YOU CONTROL ITS FEATURES</footer>
+    <footer>ULTRON IS YOUR PRIVATE DEVELOPMENT PROJECT · YOU CONTROL ITS FEATURES</footer>
   </main>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>
