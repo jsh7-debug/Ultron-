@@ -15,6 +15,7 @@ const appShell = document.querySelector(".app-shell");
 let history = [];
 let busy = false;
 let viewingHistory = false;
+let shutdownActive = false;
 let token = sessionStorage.getItem(TOKEN_KEY);
 
 function setSignedIn(value) {
@@ -24,7 +25,15 @@ function setSignedIn(value) {
   document.getElementById("historySelect").disabled = !value;
   input.disabled = !value;
   document.getElementById("sendBtn").disabled = !value;
-  if (!value) document.getElementById("newChatBtn").hidden = true;
+  if (!value) {
+    document.getElementById("newChatBtn").hidden = true;
+    document.getElementById("shutdownBtn").hidden = true;
+    document.getElementById("shutdownNotice").hidden = true;
+  } else {
+    document.getElementById("shutdownBtn").hidden = false;
+  }
+  input.disabled = !value || shutdownActive || viewingHistory;
+  document.getElementById("sendBtn").disabled = !value || shutdownActive || viewingHistory;
 }
 
 function chatStorageKey() {
@@ -83,6 +92,7 @@ async function signIn(password) {
   viewingHistory = false;
   document.getElementById("newChatBtn").hidden = true;
   loadHistory();
+  refreshSystemStatus();
   passwordInput.value = "";
   loginError.textContent = "";
 }
@@ -97,6 +107,7 @@ async function validateSession() {
     setSignedIn(true);
     renderSaved();
     loadHistory();
+    refreshSystemStatus();
   } catch {
     token = null;
     sessionStorage.removeItem(TOKEN_KEY);
@@ -107,6 +118,21 @@ async function validateSession() {
   }
 }
 
+
+async function refreshSystemStatus() {
+  if (!token) return;
+  try {
+    const response = await fetch(API_URL + "/api/system", { cache: "no-store", headers: { Authorization: "Bearer " + token } });
+    if (!response.ok) return;
+    const data = await response.json();
+    shutdownActive = data.shutdown === true;
+    const button = document.getElementById("shutdownBtn");
+    button.textContent = shutdownActive ? "RESTORE ULTRON" : "SHUT DOWN";
+    document.getElementById("shutdownNotice").hidden = !shutdownActive;
+    input.disabled = shutdownActive || viewingHistory;
+    document.getElementById("sendBtn").disabled = shutdownActive || viewingHistory;
+  } catch {}
+}
 
 async function loadHistory() {
   const select = document.getElementById("historySelect");
@@ -263,7 +289,7 @@ loginForm.addEventListener("submit", async event => {
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const message = input.value.trim();
-  if (!message || busy || !token || viewingHistory) return;
+  if (!message || busy || !token || viewingHistory || shutdownActive) return;
   busy = true;
   input.disabled = true;
   addMessage("user", message);
@@ -296,12 +322,39 @@ form.addEventListener("submit", async event => {
   } finally { busy = false; input.disabled = false; input.focus(); }
 });
 
+
+document.getElementById("shutdownBtn").addEventListener("click", async () => {
+  if (!token || busy) return;
+  const action = shutdownActive ? "restore" : "shutdown";
+  const prompt = shutdownActive
+    ? "Restore ULTRON and allow chat responses again?"
+    : "Emergency shutdown will pause ULTRON's AI chat until you restore it. Continue?";
+  if (!confirm(prompt)) return;
+  const button = document.getElementById("shutdownBtn");
+  button.disabled = true;
+  try {
+    const response = await fetch(API_URL + "/api/" + action, {
+      method: "POST", cache: "no-store",
+      headers: { Authorization: "Bearer " + token }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to change system state.");
+    shutdownActive = data.shutdown === true;
+    button.textContent = shutdownActive ? "RESTORE ULTRON" : "SHUT DOWN";
+    document.getElementById("shutdownNotice").hidden = !shutdownActive;
+    input.disabled = shutdownActive || viewingHistory;
+    document.getElementById("sendBtn").disabled = shutdownActive || viewingHistory;
+  } catch (error) {
+    alert(error.message);
+  } finally { button.disabled = false; }
+});
+
 document.getElementById("newChatBtn").addEventListener("click", () => {
   viewingHistory = false;
   document.getElementById("historySelect").value = "";
   document.getElementById("newChatBtn").hidden = true;
-  input.disabled = false;
-  document.getElementById("sendBtn").disabled = false;
+  input.disabled = shutdownActive;
+  document.getElementById("sendBtn").disabled = shutdownActive;
   renderSaved();
   input.focus();
 });
