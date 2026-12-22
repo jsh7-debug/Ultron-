@@ -84,6 +84,9 @@ export default {
       return Response.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    const responseOrigin = origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://jsh7-debug.github.io";
+    const respond = (data, status = 200) => json(data, status, responseOrigin);
+
     if (request.method === "OPTIONS") {
       return new Response(null, {
         headers: {
@@ -95,8 +98,6 @@ export default {
       });
     }
 
-    const responseOrigin = origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://jsh7-debug.github.io";
-    const respond = (data, status = 200) => json(data, status, responseOrigin);
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/") {
