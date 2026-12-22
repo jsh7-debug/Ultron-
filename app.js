@@ -22,6 +22,10 @@ function setSignedIn(value) {
   document.getElementById("clearBtn").disabled = !value;
 }
 
+function chatStorageKey() {
+  return token ? STORAGE_KEY + "_" + token.split(".")[0] : null;
+}
+
 function addMessage(role, text) {
   const item = document.createElement("div");
   item.className = `message ${role}`;
@@ -33,13 +37,14 @@ function addMessage(role, text) {
   item.append(speaker, body);
   messagesEl.appendChild(item);
   history.push({ role, content: text });
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-80))); } catch {}
+  try { const key = chatStorageKey(); if (key) localStorage.setItem(key, JSON.stringify(history.slice(-80))); } catch {}
   welcome.hidden = history.length > 0;
   item.scrollIntoView({ behavior: "smooth", block: "end" });
 }
 
 function renderSaved() {
-  try { history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { history = []; }
+  messagesEl.replaceChildren();
+  try { const key = chatStorageKey(); history = key ? JSON.parse(localStorage.getItem(key) || "[]") : []; } catch { history = []; }
   if (!Array.isArray(history)) history = [];
   for (const msg of history) {
     if (!msg || !["user", "assistant"].includes(msg.role) || typeof msg.content !== "string") continue;
@@ -65,6 +70,9 @@ async function signIn(password) {
   if (!response.ok) throw new Error(data.error || "Sign-in failed.");
   token = data.token;
   sessionStorage.setItem(TOKEN_KEY, token);
+  history = [];
+  messagesEl.replaceChildren();
+  welcome.hidden = false;
   setSignedIn(true);
   passwordInput.value = "";
   loginError.textContent = "";
@@ -78,9 +86,13 @@ async function validateSession() {
     });
     if (!response.ok) throw new Error("Session expired");
     setSignedIn(true);
+    renderSaved();
   } catch {
     token = null;
     sessionStorage.removeItem(TOKEN_KEY);
+    history = [];
+    messagesEl.replaceChildren();
+    welcome.hidden = false;
     setSignedIn(false);
   }
 }
@@ -128,7 +140,8 @@ form.addEventListener("submit", async event => {
 
 document.getElementById("clearBtn").addEventListener("click", () => {
   history = [];
-  localStorage.removeItem(STORAGE_KEY);
+  const key = chatStorageKey();
+  if (key) localStorage.removeItem(key);
   messagesEl.replaceChildren();
   welcome.hidden = false;
 });
@@ -146,6 +159,9 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
   } catch {}
   token = null;
   sessionStorage.removeItem(TOKEN_KEY);
+  history = [];
+  messagesEl.replaceChildren();
+  welcome.hidden = false;
   setSignedIn(false);
 });
 
@@ -156,6 +172,5 @@ document.querySelectorAll(".suggestion").forEach(button => {
   });
 });
 
-renderSaved();
 validateSession();
 console.log("ULTRON interface initialised.");
