@@ -17,6 +17,7 @@
         <p><span class="status-dot"></span> OWNER-ONLY PERSONAL AI</p>
       </div>
       <select id="historySelect" class="history-select" aria-label="Previous conversations" disabled><option value="">HISTORY</option></select>
+      <button id="shutdownBtn" class="text-button" type="button" hidden>SHUT DOWN</button>
       <button id="newChatBtn" class="text-button" type="button" hidden>NEW CHAT</button>
       <button id="logoutBtn" class="text-button" type="button">LOG OUT</button>
       <button id="clearBtn" class="icon-button" aria-label="Clear conversation" title="Clear conversation" disabled>⌫</button>
@@ -44,6 +45,7 @@
       </div>
     </section>
 
+    <div id="shutdownNotice" class="shutdown-notice" role="status" hidden>ULTRON is paused. Restore the system to resume AI chat.</div>
     <section id="messages" class="messages" aria-live="polite" aria-label="Conversation"></section>
     <div class="mode-note"><span class="status-dot"></span> PRIVATE SESSION · CHAT HISTORY SAVED ON THIS DEVICE</div>
     <form id="chatForm" class="composer">
@@ -53,6 +55,6 @@
     </form>
     <footer>ULTRON IS YOUR PRIVATE DEVELOPMENT PROJECT · YOU CONTROL ITS FEATURES</footer>
   </main>
-  <script src="./app.js?v=9"></script>
+  <script src="./app.js?v=10"></script>
 </body>
 </html>
