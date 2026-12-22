@@ -1,6 +1,6 @@
 const STORAGE_KEY = "ultron_chat_v1";
 const TOKEN_KEY = "ultron_session";
-const API_URL = "https://ultron-api-jsh7.jackshere2010.workers.dev";
+const API_URL = "";
 
 const messagesEl = document.getElementById("messages");
 const form = document.getElementById("chatForm");
@@ -57,7 +57,7 @@ function renderSaved() {
 }
 
 async function signIn(password) {
-  const response = await fetch(API_URL + "/api/login", {
+  const response = await fetch(API_URL + "/api/login", { cache: "no-store",
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password })
   });
@@ -73,7 +73,7 @@ async function signIn(password) {
 async function validateSession() {
   if (!token) { setSignedIn(false); return; }
   try {
-    const response = await fetch(API_URL + "/api/session", {
+    const response = await fetch(API_URL + "/api/session", { cache: "no-store",
       headers: { Authorization: "Bearer " + token }
     });
     if (!response.ok) throw new Error("Session expired");
@@ -86,7 +86,7 @@ async function validateSession() {
 }
 
 async function sendToUltron(message) {
-  const response = await fetch(API_URL + "/api/chat", {
+  const response = await fetch(API_URL + "/api/chat", { cache: "no-store",
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
     body: JSON.stringify({ message })
