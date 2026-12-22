@@ -115,7 +115,8 @@ function showThinking() {
 }
 
 async function sendToUltron(message, onText) {
-  const response = await fetch(API_URL + "/api/chat", { cache: "no-store",
+  const response = await fetch(API_URL + "/api/chat", {
+    cache: "no-store",
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
     body: JSON.stringify({ message })
@@ -130,40 +131,61 @@ async function sendToUltron(message, onText) {
     }
     throw new Error(messageText);
   }
-  if (!response.body) throw new Error("Streaming is not supported by this browser.");
-  const reader = response.body.getReader();
+
   const decoder = new TextDecoder();
   let buffer = "";
   let reply = "";
-  let pendingChars = "";
   const reveal = async text => {
-    pendingChars += text;
-    while (pendingChars.length) {
-      const character = pendingChars[0];
-      pendingChars = pendingChars.slice(1);
+    for (const character of text) {
       reply += character;
       onText(character);
-      await new Promise(resolve => setTimeout(resolve, 7));
+      await new Promise(resolve => setTimeout(resolve, 12));
     }
   };
-  const processLine = async line => {
-    if (!line.startsWith("data:")) return;
-    const payload = line.slice(5).trim();
-    if (!payload || payload === "[DONE]") return;
+  const parsePayload = async payload => {
+    const value = payload.trim();
+    if (!value || value === "[DONE]") return;
     try {
-      const part = JSON.parse(payload);
-      if (typeof part.response === "string") await reveal(part.response);
-    } catch {}
+      const parsed = JSON.parse(value);
+      if (typeof parsed.response === "string") await reveal(parsed.response);
+      else if (typeof parsed.reply === "string") await reveal(parsed.reply);
+      else if (typeof parsed.result?.response === "string") await reveal(parsed.result.response);
+    } catch {
+      // Ignore non-JSON SSE comments/metadata; raw text is handled by fallback.
+    }
   };
-  while (true) {
-    const { value, done } = await reader.read();
-    buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() || "";
-    for (const line of lines) await processLine(line.trimEnd());
-    if (done) break;
+
+  const contentType = (response.headers.get("content-type") || "").toLowerCase();
+  if (contentType.includes("application/json")) {
+    const data = await response.json();
+    const complete = typeof data.reply === "string" ? data.reply : data.response;
+    if (typeof complete !== "string") throw new Error(data.error || "ULTRON returned an invalid response.");
+    await reveal(complete);
+  } else {
+    if (!response.body) throw new Error("Streaming is not supported by this browser.");
+    const reader = response.body.getReader();
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() || "";
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (line.startsWith("data:")) await parsePayload(line.slice(5));
+        else if (line.startsWith("{")) await parsePayload(line);
+      }
+      if (done) break;
+    }
+    if (buffer.trim()) {
+      const last = buffer.trim();
+      if (last.startsWith("data:")) await parsePayload(last.slice(5));
+      else if (last.startsWith("{")) await parsePayload(last);
+      else if (!reply) await reveal(last);
+    }
+    // If the stream is valid JSON containing the full reply rather than SSE chunks.
+    if (!reply && buffer.trim().startsWith("{")) await parsePayload(buffer.trim());
   }
-  if (buffer.trim()) await processLine(buffer.trimEnd());
+
   if (!reply) throw new Error("ULTRON returned an empty response. Please try again.");
   return reply;
 }
