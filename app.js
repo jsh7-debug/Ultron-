@@ -19,6 +19,8 @@ let shutdownActive = false;
 let voiceOutputEnabled = false;
 let recognition = null;
 let listening = false;
+let historyCursor = null;
+let historyLoading = false;
 let token = sessionStorage.getItem(TOKEN_KEY);
 
 function setSignedIn(value) {
@@ -193,21 +195,30 @@ function initialiseVoice() {
   });
 }
 
-async function loadHistory() {
+async function loadHistory(cursor = null, append = false) {
   const select = document.getElementById("historySelect");
-  if (!token) return;
+  if (!token || historyLoading) return;
+  historyLoading = true;
   try {
-    const response = await fetch(API_URL + "/api/history", {
+    const endpoint = API_URL + "/api/history" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : "");
+    const response = await fetch(endpoint, {
       cache: "no-store", headers: { Authorization: "Bearer " + token }
     });
     if (!response.ok) return;
     const data = await response.json();
-    select.replaceChildren(new Option("HISTORY", ""));
+    if (!append) select.replaceChildren(new Option("HISTORY", ""));
+    else {
+      const moreOption = [...select.options].find(option => option.value === "__more__");
+      if (moreOption) moreOption.remove();
+    }
     for (const conversation of data.conversations || []) {
       const date = conversation.updatedAt ? new Date(conversation.updatedAt).toLocaleDateString("en-GB") + " · " : "";
-      select.add(new Option(date + conversation.title, conversation.id));
+      if (![...select.options].some(option => option.value === conversation.id)) select.add(new Option(date + conversation.title, conversation.id));
     }
-  } catch {}
+    historyCursor = data.cursor || null;
+    if (historyCursor) select.add(new Option("LOAD MORE…", "__more__"));
+    select.value = "";
+  } catch {} finally { historyLoading = false; }
 }
 
 async function openHistory(id) {
@@ -428,7 +439,8 @@ document.getElementById("newChatBtn").addEventListener("click", () => {
 });
 
 document.getElementById("historySelect").addEventListener("change", event => {
-  if (event.target.value) openHistory(event.target.value);
+  if (event.target.value === "__more__") loadHistory(historyCursor, true);
+  else if (event.target.value) openHistory(event.target.value);
   else if (viewingHistory) document.getElementById("newChatBtn").click();
 });
 
