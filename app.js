@@ -97,6 +97,23 @@ async function validateSession() {
   }
 }
 
+function showThinking() {
+  const indicator = document.createElement("div");
+  indicator.className = "message assistant thinking";
+  indicator.setAttribute("role", "status");
+  indicator.setAttribute("aria-label", "ULTRON is thinking");
+  const speaker = document.createElement("span");
+  speaker.className = "speaker";
+  speaker.textContent = "ULTRON";
+  const dot = document.createElement("span");
+  dot.className = "thinking-dot";
+  dot.setAttribute("aria-hidden", "true");
+  indicator.append(speaker, dot);
+  messagesEl.appendChild(indicator);
+  indicator.scrollIntoView({ behavior: "smooth", block: "end" });
+  return indicator;
+}
+
 async function sendToUltron(message) {
   const response = await fetch(API_URL + "/api/chat", { cache: "no-store",
     method: "POST",
@@ -133,9 +150,15 @@ form.addEventListener("submit", async event => {
   input.disabled = true;
   addMessage("user", message);
   input.value = "";
-  try { addMessage("assistant", await sendToUltron(message)); }
-  catch (error) { addMessage("assistant", error.message); }
-  finally { busy = false; input.disabled = false; input.focus(); }
+  const thinking = showThinking();
+  try {
+    const reply = await sendToUltron(message);
+    thinking.remove();
+    addMessage("assistant", reply);
+  } catch (error) {
+    thinking.remove();
+    addMessage("assistant", error.message);
+  } finally { busy = false; input.disabled = false; input.focus(); }
 });
 
 document.getElementById("clearBtn").addEventListener("click", () => {
