@@ -43,3 +43,6 @@ footer { color:#657084;font-size:8px;text-align:center;letter-spacing:.1em;paddi
 .composer button:disabled { opacity:.4; }
 
 .shutdown-notice { margin:12px 0; padding:12px 14px; border:1px solid #8b4a31; border-radius:12px; background:#2a1a16; color:#ffc39b; font-size:12px; line-height:1.5; }
+
+.voice-button { flex:0 0 48px; height:40px; border:1px solid var(--line); border-radius:12px; color:var(--muted); background:#171c27; font-size:10px; font-weight:700; letter-spacing:.04em; }
+.voice-button:disabled { opacity:.35; }
