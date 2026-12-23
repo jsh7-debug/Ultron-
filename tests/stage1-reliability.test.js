@@ -1,6 +1,6 @@
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
 
 const html = fs.readFileSync("index.html", "utf8");
 const app = fs.readFileSync("app.js", "utf8");
@@ -36,4 +36,16 @@ test("stream rendering has no artificial per-character timer", () => {
 test("automatic scrolling respects the user's scroll position", () => {
   assert.match(app, /followOutput = isNearBottom\(\)/);
   assert.match(app, /if \(followOutput\) messagesEl\.scrollTop = messagesEl\.scrollHeight/);
+});
+
+test("server conversations are independent of login sessions", () => {
+  assert.match(app, /const CONVERSATION_KEY = "neptune_active_conversation"/);
+  assert.match(app, /conversationId: activeConversationId/);
+  assert.match(app, /activeConversationId = crypto\.randomUUID\(\)/);
+  assert.match(app, /method: "DELETE"/);
+});
+
+test("voice fallback is explained in an accessible status region", () => {
+  assert.match(html, /id="voiceStatus"[^>]*aria-live="polite"/);
+  assert.match(app, /Built-in speech recognition is not available in this browser/);
 });
