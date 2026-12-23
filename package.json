@@ -1,0 +1,8 @@
+{
+  "name": "neptune",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
