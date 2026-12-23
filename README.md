@@ -9,10 +9,12 @@ N.E.P.T.U.N.E is a mobile-first personal AI workspace built around two goals: pr
 - Live AI responses through a Cloudflare Worker
 - Persistent profile memory and saved conversation history
 - Conversation history browsing with server-side pagination
-- Fresh chat sessions while retaining earlier conversations
+- Independent conversation IDs that survive login-session changes
+- Server-side conversation deletion and history browsing
 - Owner-controlled pause and restore controls
 - Streamed, progressively rendered assistant replies
-- Session-based sign-in
+- Session-based sign-in with revocable tokens and login throttling
+- Request-size limits and automated authentication/history regression tests
 
 ## Project structure
 - `index.html` — app layout and branding
@@ -64,3 +66,16 @@ Side workstreams can be developed alongside the main roadmap when they support t
 - **Testing and release quality:** maintain regression tests and verify deployments rather than assuming a successful code push means a successful release.
 
 The existing deployment names, API addresses, storage keys and authentication bindings remain unchanged during the visual rebrand so the live service continues to work.
+
+
+## Stage 1 verification
+
+Run the automated suite locally with Node.js 22 or later:
+
+```sh
+npm test
+```
+
+GitHub Actions runs the regression suite on pushes and pull requests. Tests cover authentication, session revocation, login throttling, request-size limits, independent conversation IDs, history listing/reading/deletion, CORS preflight and core frontend regressions.
+
+A passing automated suite does not replace a real-device check. Before Stage 1 is signed off, verify the deployed site on iPhone Safari and desktop browsers, including login, fresh chat, history, clear, logout, pause/restore, streaming, and available voice input/output. Browser speech recognition is not consistently available in iOS Safari; the interface must explain this and allow keyboard dictation as a fallback.
