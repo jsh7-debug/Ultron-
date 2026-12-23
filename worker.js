@@ -348,6 +348,29 @@ export default {
         const previousMessages = Array.isArray(savedMemory) ? savedMemory : [];
         const conversationMessageCount = (Number.isSafeInteger(savedMeta?.messageCount) ? savedMeta.messageCount : previousMessages.length) + 2;
         const conversationSummary = typeof savedSummary === "string" ? savedSummary : "";
+        // On first use of owner-wide memory, bootstrap it from a small sample of saved chats.
+        let legacyMessages = [];
+        if (!conversationSummary) {
+          try {
+            const listedChats = await env.MEMORY.list({ prefix: "chat:", limit: 50 });
+            const priorChats = await Promise.all(listedChats.keys
+              .filter(item => item.name !== memoryKey)
+              .map(async item => {
+                const id = item.name.slice(5);
+                const [messages, meta] = await Promise.all([
+                  env.MEMORY.get(item.name, "json"),
+                  env.MEMORY.get("chatmeta:" + id, "json")
+                ]);
+                return { messages: Array.isArray(messages) ? messages : [], updatedAt: meta?.updatedAt || "" };
+              }));
+            priorChats.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
+            legacyMessages = priorChats.slice(-4).flatMap(chat => chat.messages.slice(-6))
+              .filter(message => message && ["user", "assistant"].includes(message.role) && typeof message.content === "string")
+              .filter(message => !/health|medical|diagnos|mental health|medication|bank|account number|password|precise address|home address|relationship|sexual|politic|relig|ethnic|race|self-harm|suicid/i.test(message.content))
+              .map(message => ({ role: message.role, content: message.content.slice(0, 900) }));
+          } catch { legacyMessages = []; }
+        }
+        const legacyContext = legacyMessages.map(message => message.role.toUpperCase() + ": " + message.content).join("\\n");
         const currentDate = new Date().toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "full", timeStyle: "short" });
         const updatedProfile = savedProfile && typeof savedProfile === "object" ? savedProfile : {};
         const normalisedMessage = body.message.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -394,7 +417,7 @@ USER PROFILE:
 ${JSON.stringify(updatedProfile)}
 
 LONG-TERM CONVERSATION CONTEXT (older messages; recent turns follow):
-${conversationSummary || "No summary saved yet."}` },
+${conversationSummary || legacyContext || "No summary saved yet."}` },
           ...(forgetHandled ? [] : previousMessages.slice(-12)),
           { role: "user", content: body.message.trim() }
         ], max_tokens: 600, temperature: 0.65, top_p: 0.9, stream: true });
@@ -454,7 +477,7 @@ ${conversationSummary || "No summary saved yet."}` },
                     profileKey,
                     summaryKey,
                     latestMessage: body.message.trim(),
-                    conversationMessages: updatedMemory
+                    conversationMessages: [...legacyMessages, ...updatedMemory].slice(-40)
                   }).catch(() => {}));
                 }
                 controller.close();
@@ -492,7 +515,7 @@ ${conversationSummary || "No summary saved yet."}` },
             profileKey,
             summaryKey,
             latestMessage: body.message.trim(),
-            conversationMessages: updatedMemory
+            conversationMessages: [...legacyMessages, ...updatedMemory].slice(-40)
           }).catch(() => {}));
         }
         return respond({ reply });
