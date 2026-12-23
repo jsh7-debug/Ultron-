@@ -322,7 +322,9 @@ function initialiseVoice() {
   let voiceConversationActive = false;
   let hasSpoken = false;
   let silenceStartedAt = 0;
-  const SILENCE_END_MS = 5000;
+  let noiseFloor = 0.008;
+  let speechFrames = 0;
+  const SILENCE_END_MS = 3000;
   const MAX_RECORDING_MS = 60000;
 
   window.neptuneContinueVoice = () => {
@@ -445,6 +447,8 @@ function initialiseVoice() {
       recordedChunks = [];
       hasSpoken = false;
       silenceStartedAt = 0;
+      noiseFloor = 0.008;
+      speechFrames = 0;
       mediaRecorder.ondataavailable = event => {
         if (event.data?.size) recordedChunks.push(event.data);
       };
@@ -477,14 +481,22 @@ function initialiseVoice() {
             sum += value * value;
           }
           const rms = Math.sqrt(sum / samples.length);
-          if (rms > 0.018) {
-            hasSpoken = true;
+          // Adapt to steady room noise and require sustained speech-level audio.
+          if (!hasSpoken) {
+            noiseFloor = noiseFloor * 0.92 + rms * 0.08;
+            const speechThreshold = Math.max(0.035, noiseFloor * 3.2);
+            speechFrames = rms > speechThreshold ? speechFrames + 1 : 0;
+            if (speechFrames >= 3) {
+              hasSpoken = true;
+              silenceStartedAt = 0;
+              setVoiceState("listening", "I'm listening…");
+            }
+          } else if (rms > Math.max(0.035, noiseFloor * 2.2)) {
             silenceStartedAt = 0;
             setVoiceState("listening", "I'm listening…");
-          } else if (hasSpoken) {
+          } else {
             if (!silenceStartedAt) silenceStartedAt = Date.now();
-            const remaining = Math.max(0, Math.ceil((SILENCE_END_MS - (Date.now() - silenceStartedAt)) / 1000));
-            setVoiceState("listening", remaining ? "I'll respond after " + remaining + " seconds of silence…" : "Finishing your message…");
+            setVoiceState("listening", "Listening…");
             if (Date.now() - silenceStartedAt >= SILENCE_END_MS) stopRecording();
           }
         }, 200);
@@ -493,7 +505,7 @@ function initialiseVoice() {
         // Safe fallback: stop after a quiet period cannot be measured on this browser.
         setVoiceState("listening", "Listening…");
       }
-      setVoiceState("listening", "Listening… I'll respond after 5 seconds of silence.");
+      setVoiceState("listening", "Listening…");
       maxRecordingTimer = setTimeout(stopRecording, MAX_RECORDING_MS);
     } catch (error) {
       stopTracks();
