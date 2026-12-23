@@ -31,6 +31,9 @@ test("voice controls and quick prompts remain available", () => {
   assert.match(html, /voiceToggle/);
   assert.match(html, /voiceBtn/);
   assert.match(app, /createStreamingSpeaker/);
+  assert.match(app, /MediaRecorder/);
+  assert.match(app, /\/api\/transcribe/);
+  assert.match(app, /getUserMedia/);
   assert.match(html, /Summarise chat/);
   assert.match(html, /Explain simply/);
   assert.match(html, /Make a plan/);
