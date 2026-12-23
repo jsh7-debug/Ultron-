@@ -301,3 +301,36 @@ test("owner shutdown pauses chat and restore resumes it", async () => {
   }), env);
   assert.equal(resumed.status, 200);
 });
+
+
+test("conversation titles can be renamed and appear in history", async () => {
+  const token = await signIn();
+  const id = crypto.randomUUID();
+  await env.MEMORY.put("chat:" + id, JSON.stringify([
+    { role: "user", content: "Original opening message" },
+    { role: "assistant", content: "Reply" }
+  ]));
+  await env.MEMORY.put("chatmeta:" + id, JSON.stringify({ updatedAt: new Date().toISOString() }));
+  const renamed = await worker.fetch(request("/api/history/" + id, {
+    method: "PATCH", token, body: { title: "Project planning" }
+  }), env);
+  assert.equal(renamed.status, 200);
+  assert.equal((await renamed.json()).title, "Project planning");
+  const list = await worker.fetch(request("/api/history", { token }), env);
+  const item = (await list.json()).conversations.find(conversation => conversation.id === id);
+  assert.equal(item.title, "Project planning");
+});
+
+test("conversation rename rejects empty and oversized titles", async () => {
+  const token = await signIn();
+  const id = crypto.randomUUID();
+  await env.MEMORY.put("chat:" + id, JSON.stringify([{ role: "user", content: "Hello" }]));
+  const empty = await worker.fetch(request("/api/history/" + id, {
+    method: "PATCH", token, body: { title: "   " }
+  }), env);
+  assert.equal(empty.status, 400);
+  const oversized = await worker.fetch(request("/api/history/" + id, {
+    method: "PATCH", token, body: { title: "x".repeat(61) }
+  }), env);
+  assert.equal(oversized.status, 400);
+});
