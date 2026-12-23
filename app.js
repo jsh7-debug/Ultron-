@@ -328,12 +328,12 @@ async function sendToNeptune(message, onText) {
   let reply = "";
   const reveal = async text => {
     // Batch small chunks so mobile browsers do less DOM work while typing.
-    for (let i = 0; i < text.length; i += 3) {
-      const chunk = text.slice(i, i + 3);
+    for (let i = 0; i < text.length; i += 4) {
+      const chunk = text.slice(i, i + 4);
       reply += chunk;
       onText(chunk);
       scrollToLatest();
-      if (i + 3 < text.length) await new Promise(resolve => setTimeout(resolve, 8));
+      if (i + 3 < text.length) await new Promise(resolve => setTimeout(resolve, 4));
     }
   };
   const parsePayload = async payload => {
