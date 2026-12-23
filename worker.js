@@ -7,7 +7,7 @@ function json(data, status = 200, origin = "https://jsh7-debug.github.io") {
     status,
     headers: {
       "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Vary": "Origin",
       "Cache-Control": "no-store"
@@ -131,7 +131,7 @@ export default {
       return new Response(null, {
         headers: {
           "Access-Control-Allow-Origin": responseOrigin,
-          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization",
           "Vary": "Origin"
         }
@@ -371,7 +371,7 @@ ${JSON.stringify(updatedProfile)}` },
               "Content-Type": "text/event-stream; charset=utf-8",
               "Cache-Control": "no-cache, no-transform",
               "Access-Control-Allow-Origin": responseOrigin,
-              "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+              "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
               "Access-Control-Allow-Headers": "Content-Type, Authorization",
               "Vary": "Origin"
             }
