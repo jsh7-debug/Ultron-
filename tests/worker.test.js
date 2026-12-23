@@ -245,3 +245,59 @@ test("forgetting a saved profile item also clears its conversation summary", asy
   assert.equal(profile.name, "Jack");
   assert.equal(await env.MEMORY.get("chatmemory:" + id), null);
 });
+
+
+test("background memory work is skipped for short conversations", async () => {
+  const token = await signIn();
+  const pending = [];
+  const ctx = { waitUntil(promise) { pending.push(promise); } };
+  const response = await worker.fetch(request("/api/chat", {
+    method: "POST", token,
+    body: { message: "A short exchange.", conversationId: crypto.randomUUID() }
+  }), env, ctx);
+  assert.equal(response.status, 200);
+  assert.equal(pending.length, 0);
+});
+
+test("sensitive latest messages are excluded from long-term memory prompts", async () => {
+  const token = await signIn();
+  const id = crypto.randomUUID();
+  await env.MEMORY.put("chat:" + id, JSON.stringify(Array.from({ length: 10 }, (_, index) => ({
+    role: index % 2 ? "assistant" : "user",
+    content: "Ordinary project discussion."
+  }))));
+  let capturedPrompt;
+  env.AI.run = async (_model, options) => {
+    if (options.messages?.[0]?.content?.includes("private long-term context")) {
+      capturedPrompt = JSON.parse(options.messages[1].content);
+      return { response: JSON.stringify({ summary: "Project summary.", facts: {} }) };
+    }
+    return { response: "Understood." };
+  };
+  const pending = [];
+  const ctx = { waitUntil(promise) { pending.push(promise); } };
+  const response = await worker.fetch(request("/api/chat", {
+    method: "POST", token,
+    body: { message: "My medical diagnosis is private.", conversationId: id }
+  }), env, ctx);
+  assert.equal(response.status, 200);
+  await Promise.all(pending);
+  assert.equal(capturedPrompt.latestUserMessage, "");
+});
+
+test("owner shutdown pauses chat and restore resumes it", async () => {
+  const token = await signIn();
+  const id = crypto.randomUUID();
+  const paused = await worker.fetch(request("/api/shutdown", { method: "POST", token }), env);
+  assert.equal(paused.status, 200);
+  const blocked = await worker.fetch(request("/api/chat", {
+    method: "POST", token, body: { message: "Hello", conversationId: id }
+  }), env);
+  assert.equal(blocked.status, 503);
+  const restored = await worker.fetch(request("/api/restore", { method: "POST", token }), env);
+  assert.equal(restored.status, 200);
+  const resumed = await worker.fetch(request("/api/chat", {
+    method: "POST", token, body: { message: "Hello", conversationId: id }
+  }), env);
+  assert.equal(resumed.status, 200);
+});
