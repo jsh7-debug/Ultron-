@@ -7,7 +7,7 @@ Run these checks on the deployed website after signing in. The automated test su
 - [ ] Correct password signs in.
 - [ ] One incorrect password attempt shows a clear error without breaking the page.
 - [ ] Refreshing the page keeps a valid session.
-- [ ] Logging out returns to the login screen.
+- [ ] Logging out returns to the login screen and stops microphone capture and spoken output.
 - [ ] After logout, protected chat/history requests cannot be used from that session.
 
 ## 2. Chat and intelligence
@@ -33,8 +33,8 @@ Run these checks on the deployed website after signing in. The automated test su
 - [ ] Turn VOICE ON and confirm the enabled announcement is audible.
 - [ ] Send a message and confirm spoken output follows the streamed response.
 - [ ] Turn VOICE OFF and confirm speech stops.
-- [ ] Try MIC and confirm speech recognition works if the browser supports it.
-- [ ] If MIC is unavailable, confirm J.A.R.V.I.S. explains that the iPhone keyboard microphone can be used instead.
+- [ ] Try the waveform microphone button and confirm it records, detects speech, stops after three seconds of silence and transcribes the message.
+- [ ] If microphone access or transcription is unavailable, confirm J.A.R.V.I.S. explains the issue and offers a keyboard-dictation fallback.
 - [ ] Check the selected voice is British English where the device provides an en-GB voice.
 
 ## 5. Display preferences
@@ -42,10 +42,10 @@ Run these checks on the deployed website after signing in. The automated test su
 - [ ] Refresh and confirm the selected text size is retained.
 - [ ] Turn COMPACT ON and confirm message spacing reduces.
 - [ ] Refresh and confirm compact mode is retained.
-- [ ] Confirm the navy colour scheme remains consistent.
+- [ ] Confirm the cyan colour scheme remains consistent.
 
 ## 6. Owner controls and resilience
-- [ ] Use SHUT DOWN and confirm chat input is paused.
+- [ ] Use SHUT DOWN and confirm chat input and any active voice session are paused.
 - [ ] Try sending while paused and confirm the server refuses the request.
 - [ ] Use RESTORE and confirm chat works again.
 - [ ] Scroll up through a long conversation and confirm new replies do not forcibly pull the view to the bottom.
