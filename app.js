@@ -41,6 +41,7 @@ function setSignedIn(value) {
   input.disabled = !value || shutdownActive || viewingHistory;
   document.getElementById("sendBtn").disabled = !value || shutdownActive || viewingHistory;
   document.getElementById("voiceBtn").disabled = !value || shutdownActive || viewingHistory;
+  if (value) resizeComposer();
 }
 
 function chatStorageKey() {
@@ -57,7 +58,7 @@ function scrollToLatest() {
 
 function resizeComposer() {
   input.style.height = "auto";
-  input.style.height = Math.min(input.scrollHeight, 130) + "px";
+  input.style.height = Math.max(42, Math.min(input.scrollHeight, 130)) + "px";
   input.style.overflowY = input.scrollHeight > 130 ? "auto" : "hidden";
 }
 
