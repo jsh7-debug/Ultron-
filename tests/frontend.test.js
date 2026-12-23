@@ -50,14 +50,14 @@ test("voice button uses waveform icon and recorder-first input", () => {
   assert.match(css, /@keyframes wave-pulse/);
 });
 
-test('voice mode can automatically submit transcribed speech and resume listening after replies', () => { assert.match(app, /voiceConversationActive = true/); assert.match(app, /form\.requestSubmit\(\)/); assert.match(app, /neptuneContinueVoice/); assert.match(app, /finish\(\(\) =>/); });
+test('voice mode can automatically submit transcribed speech and resume listening after replies', () => { assert.match(app, /voiceConversationActive = true/); assert.match(app, /form\.requestSubmit\(\)/); assert.match(app, /jarvisContinueVoice/); assert.match(app, /finish\(\(\) =>/); });
 
 
 test("voice mode ends each turn after three seconds of detected silence and resumes listening", () => {
   assert.ok(app.includes("const SILENCE_END_MS = 3000"));
   assert.ok(app.includes("analyser.getByteTimeDomainData(samples)"));
   assert.ok(app.includes("Date.now() - silenceStartedAt >= SILENCE_END_MS"));
-  assert.ok(app.includes("setTimeout(window.neptuneContinueVoice, 250)"));
+  assert.ok(app.includes("setTimeout(window.jarvisContinueVoice, 250)"));
   assert.ok(app.includes("noiseFloor = noiseFloor * 0.92 + rms * 0.08"));
   assert.ok(app.includes("speechFrames >= 3"));
   assert.ok(app.includes("Math.max(0.035, noiseFloor * 3.2)"));
@@ -70,4 +70,17 @@ test("J.A.R.V.I.S. branding and cyan theme are present", () => {
   assert.match(html, /Just A Rather Very Intelligent System/);
   assert.match(css, /--accent:#00dff5/);
   assert.match(css, /--accent-strong:#009bb5/);
+});
+
+
+test("voice capture is stopped and discarded when the owner signs out or pauses the system", () => {
+  assert.match(app, /window\.jarvisStopVoice = \(message =/);
+  assert.match(app, /if \(typeof window\.jarvisStopVoice === "function"\) window\.jarvisStopVoice/);
+  assert.match(app, /recordedChunks = \[\];/);
+  assert.match(app, /toggle\.textContent = "VOICE OFF"/);
+});
+
+test("history view and new chat keep all composer controls in sync", () => {
+  assert.match(app, /viewingHistory = true;\s*viewingConversationId = id;\s*setSignedIn\(true\)/);
+  assert.match(app, /viewingHistory = false;\s*viewingConversationId = null;\s*setSignedIn\(true\)/);
 });
