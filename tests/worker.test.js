@@ -122,6 +122,7 @@ test("conversation history can be listed, read and deleted", async () => {
     { role: "user", content: "Saved message" },
     { role: "assistant", content: "Saved reply" }
   ]));
+  await env.MEMORY.put("chatmemory:" + id, "Older long-term summary.");
   await env.MEMORY.put("chatmeta:" + id, JSON.stringify({ updatedAt: new Date().toISOString() }));
 
   const list = await worker.fetch(request("/api/history", { token }), env);
@@ -136,6 +137,7 @@ test("conversation history can be listed, read and deleted", async () => {
   assert.equal(deleted.status, 200);
   assert.equal(await env.MEMORY.get("chat:" + id), null);
   assert.equal(await env.MEMORY.get("chatmeta:" + id), null);
+  assert.equal(await env.MEMORY.get("chatmemory:" + id), null);
 });
 
 test("oversized request bodies are rejected", async () => {
@@ -199,7 +201,7 @@ test("chat requests include saved long-term conversation context", async () => {
 test("background intelligence memory saves summaries and filters sensitive profile facts", async () => {
   const token = await signIn();
   const id = crypto.randomUUID();
-  await env.MEMORY.put("chat:" + id, JSON.stringify(Array.from({ length: 12 }, (_, index) => ({
+  await env.MEMORY.put("chat:" + id, JSON.stringify(Array.from({ length: 10 }, (_, index) => ({
     role: index % 2 ? "assistant" : "user",
     content: index % 2 ? "We agreed to keep the project free." : "N.E.P.T.U.N.E must remain free."
   }))));
@@ -231,6 +233,7 @@ test("forgetting a saved profile item also clears its conversation summary", asy
   const token = await signIn();
   const id = crypto.randomUUID();
   await env.MEMORY.put("profile:owner", JSON.stringify({ interests: "Old preference", name: "Jack" }));
+  await env.MEMORY.put("chatmemory:" + id, "Older summary containing a saved preference.");
   await env.MEMORY.put("chatmemory:" + id, "Older summary containing a saved preference.");
   env.AI.run = async () => ({ response: "I have updated your memory." });
   const response = await worker.fetch(request("/api/chat", {
