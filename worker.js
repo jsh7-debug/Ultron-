@@ -362,7 +362,8 @@ export default {
         if (forgetHandled) {
           await Promise.all([
             env.MEMORY.put(profileKey, JSON.stringify(updatedProfile)),
-            env.MEMORY.delete(summaryKey)
+            env.MEMORY.delete(summaryKey),
+            env.MEMORY.delete("chatmemory:" + conversationId)
           ]);
         }
         const result = await env.AI.run(MODEL, { messages: [
