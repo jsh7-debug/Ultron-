@@ -7,7 +7,7 @@ function json(data, status = 200, origin = "https://jsh7-debug.github.io") {
     status,
     headers: {
       "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Vary": "Origin",
       "Cache-Control": "no-store"
@@ -162,7 +162,7 @@ export default {
       return new Response(null, {
         headers: {
           "Access-Control-Allow-Origin": responseOrigin,
-          "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization",
           "Vary": "Origin"
         }
@@ -237,7 +237,7 @@ export default {
           if (!Array.isArray(messages) || messages.length === 0) return null;
           const meta = await env.MEMORY.get("chatmeta:" + id, "json") || {};
           const firstUser = messages.find(m => m && m.role === "user" && typeof m.content === "string");
-          return { id, title: (firstUser?.content || "Previous conversation").slice(0, 72), updatedAt: meta.updatedAt || null, messageCount: messages.length };
+          return { id, title: String(meta.title || firstUser?.content || "Previous conversation").slice(0, 72), updatedAt: meta.updatedAt || null, messageCount: messages.length };
         }));
         return respond({ conversations: conversations.filter(Boolean).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")), cursor: listed.list_complete ? null : listed.cursor || null });
       } catch { return respond({ error: "Unable to load chat history." }, 500); }
@@ -253,6 +253,24 @@ export default {
         env.MEMORY.delete("chatmemory:" + id)
       ]);
       return respond({ deleted: true });
+    }
+
+    const historyRenameMatch = request.method === "PATCH" && url.pathname.match(/^\\/api\\/history\\/([0-9a-f-]{36})$/i);
+    if (historyRenameMatch) {
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
+      try {
+        const body = await readJsonLimited(request, 2048);
+        const title = typeof body?.title === "string" ? body.title.trim() : "";
+        if (!title || title.length > 60) return respond({ error: "Conversation titles must be between 1 and 60 characters." }, 400);
+        const id = historyRenameMatch[1];
+        const messages = await env.MEMORY.get("chat:" + id, "json");
+        if (!Array.isArray(messages)) return respond({ error: "Conversation not found." }, 404);
+        const meta = await env.MEMORY.get("chatmeta:" + id, "json") || {};
+        await env.MEMORY.put("chatmeta:" + id, JSON.stringify({ ...meta, title, updatedAt: new Date().toISOString() }));
+        return respond({ id, title });
+      } catch (error) {
+        return respond({ error: error.message === "Request body is too large." ? error.message : "Unable to rename conversation." }, error.message === "Request body is too large." ? 413 : 400);
+      }
     }
 
     const historyMatch = request.method === "GET" && url.pathname.match(/^\/api\/history\/([0-9a-f-]{36})$/i);
@@ -414,7 +432,7 @@ ${conversationSummary || "No summary saved yet."}` },
               "Content-Type": "text/event-stream; charset=utf-8",
               "Cache-Control": "no-cache, no-transform",
               "Access-Control-Allow-Origin": responseOrigin,
-              "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+              "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
               "Access-Control-Allow-Headers": "Content-Type, Authorization",
               "Vary": "Origin"
             }
