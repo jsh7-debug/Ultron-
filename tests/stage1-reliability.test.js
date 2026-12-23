@@ -54,7 +54,8 @@ test("voice output is queued during streaming instead of after the full reply", 
 
 test("voice fallback is explained in an accessible status region", () => {
   assert.match(html, /id="voiceStatus"[^>]*aria-live="polite"/);
-  assert.match(app, /Built-in speech recognition is not available in this browser/);
+  assert.match(app, /This browser cannot access voice recording/);
+  assert.match(app, /SpeechRecognitionAPI/);
 });
 
 test("new chat can be started without opening history first", () => {
