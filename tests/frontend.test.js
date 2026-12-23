@@ -49,3 +49,5 @@ test("voice button uses waveform icon and recorder-first input", () => {
   assert.match(css, /\.voice-button\.is-listening/);
   assert.match(css, /@keyframes wave-pulse/);
 });
+
+test('voice mode can automatically submit transcribed speech and resume listening after replies', () => { assert.match(app, /voiceConversationActive = true/); assert.match(app, /form\.requestSubmit\(\)/); assert.match(app, /neptuneContinueVoice/); assert.match(app, /finish\(\(\) =>/); });
