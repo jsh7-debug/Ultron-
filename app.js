@@ -198,19 +198,67 @@ function chooseNeptuneVoice() {
   return british[0];
 }
 
-function speakReply(text) {
-  if (!voiceOutputEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance !== "function") return;
-  const synth = window.speechSynthesis;
-  synth.cancel();
+function createNeptuneUtterance(text) {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-GB";
   utterance.rate = 0.98;
   utterance.pitch = 0.92;
   const britishVoice = chooseNeptuneVoice();
   if (britishVoice) utterance.voice = britishVoice;
-  synth.speak(utterance);
-  // iOS Safari can suspend speech unless synthesis was activated by a user gesture.
+  return utterance;
+}
+
+function speakReply(text) {
+  if (!voiceOutputEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance !== "function") return;
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  synth.speak(createNeptuneUtterance(text));
   if (synth.paused) synth.resume();
+}
+
+// Speak complete phrases as they arrive, rather than waiting for the whole reply.
+// This keeps speech aligned with the on-screen streaming text without cutting words.
+function createStreamingSpeaker() {
+  let pending = "";
+  let started = false;
+  const synth = window.speechSynthesis;
+  if (!voiceOutputEnabled || !synth || typeof SpeechSynthesisUtterance !== "function") {
+    return { push() {}, finish() {} };
+  }
+  synth.cancel();
+  const enqueue = phrase => {
+    const clean = phrase.trim();
+    if (!clean) return;
+    synth.speak(createNeptuneUtterance(clean));
+    started = true;
+    if (synth.paused) synth.resume();
+  };
+  return {
+    push(chunk) {
+      pending += chunk;
+      // Prefer sentence boundaries. If a long sentence is still arriving, speak
+      // a word-safe phrase so audio starts before the visual stream has finished.
+      let match;
+      const sentenceBoundary = /[.!?;:](?:["')\]]*)\s+/;
+      while ((match = sentenceBoundary.exec(pending))) {
+        const end = match.index + match[0].length;
+        enqueue(pending.slice(0, end));
+        pending = pending.slice(end);
+      }
+      if (pending.length > 190) {
+        const split = pending.lastIndexOf(" ", 170);
+        if (split > 40) {
+          enqueue(pending.slice(0, split));
+          pending = pending.slice(split + 1);
+        }
+      }
+    },
+    finish() {
+      enqueue(pending);
+      pending = "";
+      if (started && synth.paused) synth.resume();
+    }
+  };
 }
 
 function initialiseVoice() {
@@ -456,8 +504,10 @@ form.addEventListener("submit", async event => {
   resizeComposer();
   const thinking = showThinking();
   let assistantBody = null;
+  const streamingSpeaker = createStreamingSpeaker();
   try {
     const reply = await sendToNeptune(message, chunk => {
+      streamingSpeaker.push(chunk);
       if (!assistantBody) {
         thinking.classList.remove("thinking");
         const speaker = thinking.querySelector(".speaker");
@@ -475,7 +525,7 @@ form.addEventListener("submit", async event => {
       try { const key = chatStorageKey(); if (key) localStorage.setItem(key, JSON.stringify(history.slice(-80))); } catch {}
       welcome.hidden = history.length > 0;
     }
-    if (voiceOutputEnabled) speakReply(reply);
+    streamingSpeaker.finish();
     loadHistory();
   } catch (error) {
     thinking.remove();
