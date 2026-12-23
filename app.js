@@ -39,6 +39,7 @@ function setSignedIn(value) {
     document.getElementById("shutdownNotice").hidden = true;
   } else {
     document.getElementById("shutdownBtn").hidden = false;
+    document.getElementById("newChatBtn").hidden = false;
   }
   input.disabled = !value || shutdownActive || viewingHistory;
   document.getElementById("sendBtn").disabled = !value || shutdownActive || viewingHistory;
@@ -125,7 +126,6 @@ async function signIn(password) {
   setSignedIn(true);
   document.getElementById("historySelect").value = "";
   viewingHistory = false;
-  document.getElementById("newChatBtn").hidden = true;
   loadHistory();
   refreshSystemStatus();
   passwordInput.value = "";
@@ -424,6 +424,8 @@ form.addEventListener("submit", async event => {
   if (!message || busy || !token || viewingHistory || shutdownActive) return;
   busy = true;
   input.disabled = true;
+  document.getElementById("newChatBtn").disabled = true;
+  document.getElementById("historySelect").disabled = true;
   addMessage("user", message);
   input.value = "";
   resizeComposer();
@@ -455,6 +457,8 @@ form.addEventListener("submit", async event => {
     addMessage("assistant", error.message);
   } finally {
     busy = false;
+    document.getElementById("newChatBtn").disabled = false;
+    document.getElementById("historySelect").disabled = !token;
     input.disabled = !token || shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = !token || shutdownActive || viewingHistory;
     document.getElementById("voiceBtn").disabled = !token || shutdownActive || viewingHistory;
@@ -490,6 +494,7 @@ document.getElementById("shutdownBtn").addEventListener("click", async () => {
 });
 
 document.getElementById("newChatBtn").addEventListener("click", () => {
+  if (busy) return;
   viewingHistory = false;
   activeConversationId = crypto.randomUUID();
   sessionStorage.setItem(CONVERSATION_KEY, activeConversationId);
@@ -497,7 +502,6 @@ document.getElementById("newChatBtn").addEventListener("click", () => {
   messagesEl.replaceChildren();
   welcome.hidden = false;
   document.getElementById("historySelect").value = "";
-  document.getElementById("newChatBtn").hidden = true;
   input.disabled = shutdownActive;
   document.getElementById("sendBtn").disabled = shutdownActive;
   followOutput = true;
