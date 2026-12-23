@@ -177,15 +177,36 @@ async function refreshSystemStatus() {
 }
 
 
+function chooseNeptuneVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+
+  // Prefer British voices with traditionally masculine voice names. Browser
+  // voice metadata does not reliably expose gender, so keep an en-GB fallback.
+  const masculineNames = /\b(daniel|arthur|oliver|george|james|thomas|william|edward|ryan|alex|jamie|alfie|harry|benjamin|charles|frederick|lewis|owen|theo|rishi|aaron|liam|noah|jack)\b/i;
+  const british = voices.filter(voice => /^en-GB(?:\b|-)/i.test(voice.lang));
+  if (!british.length) return null;
+
+  british.sort((a, b) => {
+    const score = voice =>
+      (masculineNames.test(voice.name) ? 100 : 0) +
+      (voice.localService ? 5 : 0) +
+      (/enhanced|premium|natural/i.test(voice.name) ? 2 : 0);
+    return score(b) - score(a) || a.name.localeCompare(b.name);
+  });
+  return british[0];
+}
+
 function speakReply(text) {
   if (!voiceOutputEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance !== "function") return;
   const synth = window.speechSynthesis;
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-GB";
-  utterance.rate = 1.08;
-  const voices = synth.getVoices();
-  const britishVoice = voices.find(voice => /^en-GB$/i.test(voice.lang));
+  utterance.rate = 0.98;
+  utterance.pitch = 0.92;
+  const britishVoice = chooseNeptuneVoice();
   if (britishVoice) utterance.voice = britishVoice;
   synth.speak(utterance);
   // iOS Safari can suspend speech unless synthesis was activated by a user gesture.
@@ -231,6 +252,10 @@ function initialiseVoice() {
       // Unlock speech output directly inside the tap gesture for iOS Safari.
       const unlock = new SpeechSynthesisUtterance("Voice enabled.");
       unlock.lang = "en-GB";
+      unlock.rate = 0.98;
+      unlock.pitch = 0.92;
+      const britishVoice = chooseNeptuneVoice();
+      if (britishVoice) unlock.voice = britishVoice;
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(unlock);
       window.speechSynthesis.resume();
