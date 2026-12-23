@@ -64,7 +64,7 @@ function addMessage(role, text) {
   item.className = `message ${role}`;
   const speaker = document.createElement("span");
   speaker.className = "speaker";
-  speaker.textContent = role === "user" ? "YOU" : "ULTRON";
+  speaker.textContent = role === "user" ? "YOU" : "NEPTUNE";
   const body = document.createElement("div");
   body.textContent = text;
   item.append(speaker, body);
@@ -85,7 +85,7 @@ function renderSaved() {
     item.className = `message ${msg.role}`;
     const speaker = document.createElement("span");
     speaker.className = "speaker";
-    speaker.textContent = msg.role === "user" ? "YOU" : "ULTRON";
+    speaker.textContent = msg.role === "user" ? "YOU" : "NEPTUNE";
     const body = document.createElement("div");
     body.textContent = msg.content;
     item.append(speaker, body);
@@ -146,7 +146,7 @@ async function refreshSystemStatus() {
     const data = await response.json();
     shutdownActive = data.shutdown === true;
     const button = document.getElementById("shutdownBtn");
-    button.textContent = shutdownActive ? "RESTORE ULTRON" : "SHUT DOWN";
+    button.textContent = shutdownActive ? "RESTORE NEPTUNE" : "SHUT DOWN";
     document.getElementById("shutdownNotice").hidden = !shutdownActive;
     input.disabled = shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = shutdownActive || viewingHistory;
@@ -219,7 +219,7 @@ function initialiseVoice() {
   mic.addEventListener("click", () => {
     if (shutdownActive || viewingHistory) return;
     if (!recognition) {
-      alert("Voice input isn't supported by this browser. On iPhone, use the microphone on the iOS keyboard for dictation, or use ULTRON in a supported browser/device. Full built-in voice needs a native iPhone app.");
+      alert("Voice input isn't supported by this browser. On iPhone, use the microphone on the iOS keyboard for dictation, or use NEPTUNE in a supported browser/device. Full built-in voice needs a native iPhone app.");
       input.focus();
       return;
     }
@@ -272,7 +272,7 @@ async function openHistory(id) {
       item.className = "message " + msg.role;
       const speaker = document.createElement("span");
       speaker.className = "speaker";
-      speaker.textContent = msg.role === "user" ? "YOU" : "ULTRON";
+      speaker.textContent = msg.role === "user" ? "YOU" : "NEPTUNE";
       const body = document.createElement("div");
       body.textContent = msg.content;
       item.append(speaker, body);
@@ -292,10 +292,10 @@ function showThinking() {
   const indicator = document.createElement("div");
   indicator.className = "message assistant thinking";
   indicator.setAttribute("role", "status");
-  indicator.setAttribute("aria-label", "ULTRON is thinking");
+  indicator.setAttribute("aria-label", "NEPTUNE is thinking");
   const speaker = document.createElement("span");
   speaker.className = "speaker";
-  speaker.textContent = "ULTRON";
+  speaker.textContent = "NEPTUNE";
   const dot = document.createElement("span");
   dot.className = "thinking-dot";
   dot.setAttribute("aria-hidden", "true");
@@ -353,7 +353,7 @@ async function sendToUltron(message, onText) {
   if (contentType.includes("application/json")) {
     const data = await response.json();
     const complete = typeof data.reply === "string" ? data.reply : data.response;
-    if (typeof complete !== "string") throw new Error(data.error || "ULTRON returned an invalid response.");
+    if (typeof complete !== "string") throw new Error(data.error || "NEPTUNE returned an invalid response.");
     await reveal(complete);
   } else {
     if (!response.body) throw new Error("Streaming is not supported by this browser.");
@@ -380,7 +380,7 @@ async function sendToUltron(message, onText) {
     if (!reply && buffer.trim().startsWith("{")) await parsePayload(buffer.trim());
   }
 
-  if (!reply) throw new Error("ULTRON returned an empty response. Please try again.");
+  if (!reply) throw new Error("NEPTUNE returned an empty response. Please try again.");
   return reply;
 }
 
@@ -409,7 +409,7 @@ form.addEventListener("submit", async event => {
       if (!assistantBody) {
         thinking.classList.remove("thinking");
         const speaker = thinking.querySelector(".speaker");
-        if (speaker) speaker.textContent = "ULTRON";
+        if (speaker) speaker.textContent = "NEPTUNE";
         assistantBody = document.createElement("div");
         thinking.appendChild(assistantBody);
       }
@@ -441,8 +441,8 @@ document.getElementById("shutdownBtn").addEventListener("click", async () => {
   if (!token || busy) return;
   const action = shutdownActive ? "restore" : "shutdown";
   const prompt = shutdownActive
-    ? "Restore ULTRON and allow chat responses again?"
-    : "Emergency shutdown will pause ULTRON's AI chat until you restore it. Continue?";
+    ? "Restore NEPTUNE and allow chat responses again?"
+    : "Emergency shutdown will pause NEPTUNE's AI chat until you restore it. Continue?";
   if (!confirm(prompt)) return;
   const button = document.getElementById("shutdownBtn");
   button.disabled = true;
@@ -454,7 +454,7 @@ document.getElementById("shutdownBtn").addEventListener("click", async () => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to change system state.");
     shutdownActive = data.shutdown === true;
-    button.textContent = shutdownActive ? "RESTORE ULTRON" : "SHUT DOWN";
+    button.textContent = shutdownActive ? "RESTORE NEPTUNE" : "SHUT DOWN";
     document.getElementById("shutdownNotice").hidden = !shutdownActive;
     input.disabled = shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = shutdownActive || viewingHistory;
@@ -519,4 +519,4 @@ document.querySelectorAll(".suggestion").forEach(button => {
 
 initialiseVoice();
 validateSession();
-console.log("ULTRON interface initialised.");
+console.log("NEPTUNE interface initialised.");
