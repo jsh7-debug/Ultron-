@@ -315,97 +315,127 @@ function initialiseVoice() {
   let mediaRecorder = null;
   let mediaStream = null;
   let recordedChunks = [];
-  let recordingTimer = null;
-  let transcriptionPending = false;
+  let silenceCheck = null;
+  let maxRecordingTimer = null;
+  let audioContext = null;
+  let analyser = null;
   let voiceConversationActive = false;
-  window.neptuneContinueVoice = () => { if (voiceConversationActive && !busy) startRecording(); };
+  let hasSpoken = false;
+  let silenceStartedAt = 0;
+  const SILENCE_END_MS = 5000;
+  const MAX_RECORDING_MS = 60000;
+
+  window.neptuneContinueVoice = () => {
+    if (!voiceConversationActive) return;
+    if (busy) {
+      setTimeout(window.neptuneContinueVoice, 250);
+      return;
+    }
+    startRecording();
+  };
 
   const setVoiceState = (state, message = "") => {
     mic.classList.toggle("is-listening", state === "listening");
     mic.classList.toggle("is-processing", state === "processing");
     mic.classList.toggle("voice-conversation-active", voiceConversationActive);
     mic.setAttribute("aria-pressed", voiceConversationActive ? "true" : "false");
-    mic.setAttribute("aria-label", state === "listening" ? "Stop recording" : state === "processing" ? "Transcribing recording" : "Start voice input");
-    mic.title = state === "listening" ? "Stop recording" : state === "processing" ? "Transcribing…" : "Voice input";
+    mic.setAttribute("aria-label", state === "listening" ? "Listening to you" : state === "processing" ? "Processing voice message" : "Start voice conversation");
+    mic.title = state === "listening" ? "Listening — automatically detects when you finish" : state === "processing" ? "Processing…" : "Start voice conversation";
     mic.disabled = !token || shutdownActive || viewingHistory || state === "processing";
     if (status) status.textContent = message;
   };
 
   const stopTracks = () => {
+    if (silenceCheck) clearInterval(silenceCheck);
+    if (maxRecordingTimer) clearTimeout(maxRecordingTimer);
+    silenceCheck = null;
+    maxRecordingTimer = null;
+    try { if (audioContext && audioContext.state !== "closed") audioContext.close(); } catch {}
+    audioContext = null;
+    analyser = null;
     for (const track of mediaStream?.getTracks?.() || []) track.stop();
     mediaStream = null;
   };
 
   const stopRecording = () => {
-    if (recordingTimer) clearTimeout(recordingTimer);
-    recordingTimer = null;
+    if (silenceCheck) clearInterval(silenceCheck);
+    silenceCheck = null;
+    if (maxRecordingTimer) clearTimeout(maxRecordingTimer);
+    maxRecordingTimer = null;
     if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
   };
 
   const transcribeBlob = async blob => {
-    setVoiceState("processing", "Transcribing your recording…");
+    setVoiceState("processing", "Processing your message…");
     if (!blob.size) {
-      setVoiceState("idle", "No audio was captured. Please try again.");
+      setVoiceState("idle", "I didn't catch that. Please try again.");
+      if (voiceConversationActive) setTimeout(window.neptuneContinueVoice, 500);
       return;
     }
     try {
       const response = await fetch(API_URL + "/api/transcribe", {
         method: "POST",
         cache: "no-store",
-        headers: {
-          Authorization: "Bearer " + token,
-          "Content-Type": blob.type || "application/octet-stream"
-        },
+        headers: { Authorization: "Bearer " + token, "Content-Type": blob.type || "application/octet-stream" },
         body: blob
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Voice transcription failed.");
+      if (!data.text?.trim()) {
+        setVoiceState("idle", "I didn't catch that. Please try again.");
+        if (voiceConversationActive) setTimeout(window.neptuneContinueVoice, 500);
+        return;
+      }
       if (voiceConversationActive) {
-        input.value = data.text;
+        input.value = data.text.trim();
         form.requestSubmit();
       } else {
-        input.value = (input.value.trim() ? input.value.trim() + " " : "") + data.text;
+        input.value = (input.value.trim() ? input.value.trim() + " " : "") + data.text.trim();
         input.focus();
         resizeComposer();
         setVoiceState("idle", "Voice added. Press send when you're ready.");
       }
     } catch (error) {
       setVoiceState("idle", error.message || "Voice transcription failed.");
+      if (voiceConversationActive) setTimeout(window.neptuneContinueVoice, 1000);
     }
   };
 
   const startRecording = async () => {
+    if (!voiceConversationActive || busy || mediaRecorder?.state === "recording") return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      // Last-resort fallback for browsers with speech recognition but no recording API.
       if (SpeechRecognitionAPI) {
         try {
-          recognition = new SpeechRecognitionAPI();
+          const recognition = new SpeechRecognitionAPI();
           recognition.lang = "en-GB";
           recognition.continuous = false;
           recognition.interimResults = false;
-          recognition.onstart = () => setVoiceState("listening", "Listening… tap the waveform again to stop.");
+          recognition.onstart = () => setVoiceState("listening", "Listening…");
           recognition.onresult = event => {
             const transcript = event.results?.[0]?.[0]?.transcript;
-            if (transcript) {
-              input.value = (input.value.trim() ? input.value.trim() + " " : "") + transcript;
-              input.focus();
-              resizeComposer();
+            if (transcript && voiceConversationActive) {
+              input.value = transcript;
+              form.requestSubmit();
             }
           };
-          recognition.onerror = event => setVoiceState("idle", event.error === "not-allowed"
-            ? "Microphone permission was denied. Allow microphone access for this site."
-            : "Speech recognition failed. Please try again.");
-          recognition.onend = () => setVoiceState("idle", "Voice input finished.");
+          recognition.onerror = () => {
+            setVoiceState("idle", "Speech recognition failed. Please try again.");
+            if (voiceConversationActive) setTimeout(window.neptuneContinueVoice, 1000);
+          };
+          recognition.onend = () => {
+            if (voiceConversationActive && !busy) setTimeout(window.neptuneContinueVoice, 400);
+          };
           recognition.start();
           return;
         } catch {}
       }
-      setVoiceState("idle", "This browser cannot access voice recording. Check microphone permissions or use keyboard dictation.");
+      voiceConversationActive = false;
+      setVoiceState("idle", "This browser cannot access voice recording. Check microphone permissions.");
       return;
     }
 
     try {
-      setVoiceState("processing", "Requesting microphone access…");
+      setVoiceState("processing", "Opening microphone…");
       mediaStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
@@ -413,12 +443,15 @@ function initialiseVoice() {
       const mimeType = candidates.find(type => MediaRecorder.isTypeSupported?.(type));
       mediaRecorder = mimeType ? new MediaRecorder(mediaStream, { mimeType }) : new MediaRecorder(mediaStream);
       recordedChunks = [];
+      hasSpoken = false;
+      silenceStartedAt = 0;
       mediaRecorder.ondataavailable = event => {
         if (event.data?.size) recordedChunks.push(event.data);
       };
       mediaRecorder.onerror = () => {
         stopTracks();
         setVoiceState("idle", "The recording failed. Please try again.");
+        if (voiceConversationActive) setTimeout(window.neptuneContinueVoice, 800);
       };
       mediaRecorder.onstop = async () => {
         const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/mp4" });
@@ -426,13 +459,48 @@ function initialiseVoice() {
         await transcribeBlob(blob);
       };
       mediaRecorder.start(250);
-      setVoiceState("listening", "Listening… tap the waveform to finish (up to 30 seconds).");
-      recordingTimer = setTimeout(stopRecording, 30000);
+
+      const AudioContextAPI = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextAPI) {
+        audioContext = new AudioContextAPI();
+        const source = audioContext.createMediaStreamSource(mediaStream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 1024;
+        source.connect(analyser);
+        const samples = new Uint8Array(analyser.fftSize);
+        silenceCheck = setInterval(() => {
+          if (!analyser || mediaRecorder?.state !== "recording") return;
+          analyser.getByteTimeDomainData(samples);
+          let sum = 0;
+          for (let i = 0; i < samples.length; i++) {
+            const value = (samples[i] - 128) / 128;
+            sum += value * value;
+          }
+          const rms = Math.sqrt(sum / samples.length);
+          if (rms > 0.018) {
+            hasSpoken = true;
+            silenceStartedAt = 0;
+            setVoiceState("listening", "I'm listening…");
+          } else if (hasSpoken) {
+            if (!silenceStartedAt) silenceStartedAt = Date.now();
+            const remaining = Math.max(0, Math.ceil((SILENCE_END_MS - (Date.now() - silenceStartedAt)) / 1000));
+            setVoiceState("listening", remaining ? "I'll respond after " + remaining + " seconds of silence…" : "Finishing your message…");
+            if (Date.now() - silenceStartedAt >= SILENCE_END_MS) stopRecording();
+          }
+        }, 200);
+        try { await audioContext.resume(); } catch {}
+      } else {
+        // Safe fallback: stop after a quiet period cannot be measured on this browser.
+        setVoiceState("listening", "Listening…");
+      }
+      setVoiceState("listening", "Listening… I'll respond after 5 seconds of silence.");
+      maxRecordingTimer = setTimeout(stopRecording, MAX_RECORDING_MS);
     } catch (error) {
       stopTracks();
+      voiceConversationActive = false;
       setVoiceState("idle", error.name === "NotAllowedError" || error.name === "PermissionDeniedError"
-        ? "Microphone permission was denied. Allow microphone access for this site in iPhone settings."
-        : "Couldn't open the microphone. Check that this site has microphone permission.");
+        ? "Microphone permission was denied. Allow microphone access for this site."
+        : "Couldn't open the microphone. Check the site's microphone permission.");
     }
   };
 
@@ -442,46 +510,31 @@ function initialiseVoice() {
     toggle.classList.toggle("is-enabled", voiceOutputEnabled);
     toggle.textContent = voiceOutputEnabled ? "VOICE ON" : "VOICE OFF";
     if (voiceOutputEnabled) {
-      const unlock = new SpeechSynthesisUtterance("Voice enabled.");
-      unlock.lang = "en-GB";
-      unlock.rate = 0.98;
-      unlock.pitch = 0.92;
-      const britishVoice = chooseNeptuneVoice();
-      if (britishVoice) unlock.voice = britishVoice;
+      const unlock = createNeptuneUtterance("Voice enabled.");
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(unlock);
       window.speechSynthesis.resume();
     } else {
       voiceConversationActive = false;
-      if (recordingTimer) clearTimeout(recordingTimer);
-      if (mediaRecorder?.state === "recording") mediaRecorder.stop();
-      if (recognition?.stop) { try { recognition.stop(); } catch {} }
+      stopRecording();
       window.speechSynthesis.cancel();
       setVoiceState("idle", "Voice conversation stopped.");
     }
   });
 
   mic.addEventListener("click", () => {
-    if (shutdownActive || viewingHistory || !token || transcriptionPending || busy) return;
+    if (shutdownActive || viewingHistory || !token || busy) return;
     if (voiceConversationActive) {
-      if (mediaRecorder?.state === "recording") {
-        stopRecording();
-        setVoiceState("processing", "Finishing your message…");
-      }
+      voiceConversationActive = false;
+      stopRecording();
+      setVoiceState("idle", "Voice conversation stopped.");
       return;
     }
     voiceConversationActive = true;
     voiceOutputEnabled = true;
     toggle.classList.add("is-enabled");
     toggle.textContent = "VOICE ON";
-    if (mediaRecorder?.state === "recording") {
-      stopRecording();
-      return;
-    }
-    if (recognition && typeof recognition.stop === "function" && mic.classList.contains("is-listening")) {
-      try { recognition.stop(); } catch {}
-      return;
-    }
+    window.speechSynthesis?.cancel();
     startRecording();
   });
 }
