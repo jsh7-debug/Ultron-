@@ -149,7 +149,9 @@ async function validateSession() {
     refreshSystemStatus();
   } catch {
     token = null;
+    activeConversationId = null;
     sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(CONVERSATION_KEY);
     history = [];
     messagesEl.replaceChildren();
     welcome.hidden = false;
@@ -239,7 +241,8 @@ function initialiseVoice() {
   mic.addEventListener("click", () => {
     if (shutdownActive || viewingHistory) return;
     if (!recognition) {
-      alert("Voice input isn't supported by this browser. On iPhone, use the microphone on the iOS keyboard for dictation, or use N.E.P.T.U.N.E in a supported browser/device. Full built-in voice needs a native iPhone app.");
+      const status = document.getElementById("voiceStatus");
+      if (status) status.textContent = "Built-in speech recognition is not available in this browser. You can use your iPhone keyboard microphone to dictate into the message box.";
       input.focus();
       return;
     }
@@ -508,13 +511,28 @@ document.getElementById("historySelect").addEventListener("change", event => {
   else if (viewingHistory) document.getElementById("newChatBtn").click();
 });
 
-document.getElementById("clearBtn").addEventListener("click", () => {
-  if (viewingHistory) return;
-  history = [];
-  const key = chatStorageKey();
-  if (key) localStorage.removeItem(key);
-  messagesEl.replaceChildren();
-  welcome.hidden = false;
+document.getElementById("clearBtn").addEventListener("click", async () => {
+  if (viewingHistory || busy || !token || !activeConversationId) return;
+  const conversationId = activeConversationId;
+  const button = document.getElementById("clearBtn");
+  button.disabled = true;
+  try {
+    const response = await fetch(API_URL + "/api/history/" + encodeURIComponent(conversationId), {
+      method: "DELETE", cache: "no-store",
+      headers: { Authorization: "Bearer " + token }
+    });
+    if (!response.ok) throw new Error("Unable to clear this conversation from server history.");
+    const key = chatStorageKey();
+    if (key) localStorage.removeItem(key);
+    history = [];
+    messagesEl.replaceChildren();
+    welcome.hidden = false;
+    loadHistory();
+  } catch (error) {
+    loginError.textContent = error.message;
+  } finally {
+    button.disabled = !token;
+  }
 });
 
 document.getElementById("logoutBtn").addEventListener("click", async () => {
