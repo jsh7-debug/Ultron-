@@ -38,3 +38,13 @@ test("voice controls and quick prompts remain available", () => {
   assert.match(html, /Explain simply/);
   assert.match(html, /Make a plan/);
 });
+
+test("voice button uses waveform icon and recorder-first input", () => {
+  assert.match(html, /class="wave-icon"/);
+  assert.match(html, /aria-label="Start voice input"/);
+  assert.match(app, /getUserMedia/);
+  assert.match(app, /mediaRecorder\.start\(250\)/);
+  assert.match(app, /Transcribing your recording/);
+  assert.match(css, /\.voice-button\.is-listening/);
+  assert.match(css, /@keyframes wave-pulse/);
+});
