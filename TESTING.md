@@ -1,9 +1,9 @@
-# N.E.P.T.U.N.E owner acceptance checklist
+# J.A.R.V.I.S. owner acceptance checklist
 
 Run these checks on the deployed website after signing in. The automated test suite already covers the server-side behaviours; this checklist focuses on the real interface and device behaviour.
 
 ## 1. Sign-in and sessions
-- [ ] Login page shows the correct N.E.P.T.U.N.E branding and owner welcome text.
+- [ ] Login page shows the correct J.A.R.V.I.S. branding and owner welcome text.
 - [ ] Correct password signs in.
 - [ ] One incorrect password attempt shows a clear error without breaking the page.
 - [ ] Refreshing the page keeps a valid session.
@@ -13,9 +13,9 @@ Run these checks on the deployed website after signing in. The automated test su
 ## 2. Chat and intelligence
 - [ ] Send a normal message and confirm the reply appears progressively.
 - [ ] Confirm the reply begins speaking before the full on-screen response has finished when VOICE is on.
-- [ ] Ask a follow-up using “it”, “that” or “we discussed” and check that N.E.P.T.U.N.E follows the conversation.
+- [ ] Ask a follow-up using “it”, “that” or “we discussed” and check that J.A.R.V.I.S. follows the conversation.
 - [ ] Continue a conversation beyond 20 messages and check that older context is still useful.
-- [ ] Ask N.E.P.T.U.N.E to forget a saved non-sensitive profile preference, then check it no longer uses that preference.
+- [ ] Ask J.A.R.V.I.S. to forget a saved non-sensitive profile preference, then check it no longer uses that preference.
 - [ ] Check that normal short conversations still work without a visible delay from background memory work.
 
 ## 3. Conversation management
@@ -34,7 +34,7 @@ Run these checks on the deployed website after signing in. The automated test su
 - [ ] Send a message and confirm spoken output follows the streamed response.
 - [ ] Turn VOICE OFF and confirm speech stops.
 - [ ] Try MIC and confirm speech recognition works if the browser supports it.
-- [ ] If MIC is unavailable, confirm N.E.P.T.U.N.E explains that the iPhone keyboard microphone can be used instead.
+- [ ] If MIC is unavailable, confirm J.A.R.V.I.S. explains that the iPhone keyboard microphone can be used instead.
 - [ ] Check the selected voice is British English where the device provides an en-GB voice.
 
 ## 5. Display preferences
