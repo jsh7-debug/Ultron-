@@ -1,8 +1,8 @@
-# N.E.P.T.U.N.E
+# J.A.R.V.I.S.
 
-**Networked Entity for Protection, Thought, Understanding and Nurturing Excellence.**
+**Just A Rather Very Intelligent System.**
 
-N.E.P.T.U.N.E is a mobile-first personal AI workspace built around two goals: providing a capable, useful assistant and keeping human wellbeing and human oversight central to its design.
+J.A.R.V.I.S. is a mobile-first personal AI workspace built around two goals: providing a capable, useful assistant and keeping human wellbeing and human oversight central to its design.
 
 ## Current capabilities
 - Mobile-friendly chat interface
@@ -18,7 +18,7 @@ N.E.P.T.U.N.E is a mobile-first personal AI workspace built around two goals: pr
 
 ## Project structure
 - `index.html` — app layout and branding
-- `style.css` — responsive ocean-inspired interface
+- `style.css` — responsive cyan-inspired interface
 - `app.js` — chat interface, streaming, and conversation management
 - `worker.js` — AI API, memory, and chat handling
 - `site-worker.js` — website worker and API routing
@@ -72,7 +72,7 @@ Planned improvement work includes:
 
 ## Side workstreams
 Side workstreams can be developed alongside the main roadmap when they support the project:
-- **Voice-first device concept:** explore a dedicated hands-free N.E.P.T.U.N.E experience, with a physical mute control and an obvious listening indicator. A wake word should be processed locally where practical.
+- **Voice-first device concept:** explore a dedicated hands-free J.A.R.V.I.S. experience, with a physical mute control and an obvious listening indicator. A wake word should be processed locally where practical.
 - **Security and privacy:** review authentication, session handling, data minimisation, recovery and human approval independently of feature development.
 - **Testing and release quality:** maintain regression tests and verify deployments rather than assuming a successful code push means a successful release.
 
@@ -123,7 +123,7 @@ The current implementation adds the following roadmap work:
 ### Stage 5 — Interface and Personalisation
 - Add persistent message text-size choices (14, 16 and 18 px).
 - Add a persistent compact conversation layout.
-- Keep the existing navy identity and mobile-first layout.
+- Keep the new cyan identity and mobile-first layout.
 
 ### Improvement Stage
 - Reduce unnecessary background AI work while preserving periodic memory updates.
@@ -140,7 +140,7 @@ See [TESTING.md](./TESTING.md) for the owner acceptance checklist. Automated tes
 
 ### Memory and voice repair — 23 December 2026
 - Long-term owner context is now stored separately from individual chat histories, so new conversations can receive relevant memory from earlier ones.
-- On first use of the shared memory, N.E.P.T.U.N.E. can bootstrap context from a limited sample of existing saved conversations, excluding messages matching the sensitive-topic filter.
+- On first use of the shared memory, J.A.R.V.I.S.. can bootstrap context from a limited sample of existing saved conversations, excluding messages matching the sensitive-topic filter.
 - Memory refresh begins earlier and periodically updates the shared owner summary.
-- iPhone browsers without the Web Speech Recognition API can record a short voice message with the microphone button and send it to Cloudflare Workers AI Whisper for transcription. Audio is processed for transcription and is not written to N.E.P.T.U.N.E.'s KV chat storage.
+- iPhone browsers without the Web Speech Recognition API can record a short voice message with the microphone button and send it to Cloudflare Workers AI Whisper for transcription. Audio is processed for transcription and is not written to J.A.R.V.I.S..'s KV chat storage.
 - Voice transcription uses the Cloudflare Workers AI free daily allocation where available. The free allowance is shared across the account; if it is exhausted on the Free plan, transcription requests may stop until the allowance resets. No paid upgrade is required for the feature to work within the free allowance.
