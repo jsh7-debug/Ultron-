@@ -306,12 +306,14 @@ export default {
         const memoryKey = "chat:" + conversationId;
         const profileKey = "profile:owner";
         const summaryKey = "chatmemory:" + conversationId;
-        const [savedProfile, savedMemory, savedSummary] = await Promise.all([
+        const [savedProfile, savedMemory, savedSummary, savedMeta] = await Promise.all([
           env.MEMORY.get(profileKey, "json"),
           env.MEMORY.get(memoryKey, "json"),
-          env.MEMORY.get(summaryKey)
+          env.MEMORY.get(summaryKey),
+          env.MEMORY.get("chatmeta:" + conversationId, "json")
         ]);
         const previousMessages = Array.isArray(savedMemory) ? savedMemory : [];
+        const conversationMessageCount = (Number.isSafeInteger(savedMeta?.messageCount) ? savedMeta.messageCount : previousMessages.length) + 2;
         const conversationSummary = typeof savedSummary === "string" ? savedSummary : "";
         const currentDate = new Date().toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "full", timeStyle: "short" });
         const updatedProfile = savedProfile && typeof savedProfile === "object" ? savedProfile : {};
@@ -404,14 +406,15 @@ ${conversationSummary || "No summary saved yet."}` },
                   env.MEMORY.put(memoryKey, JSON.stringify(updatedMemory)),
                   env.MEMORY.put("chatmeta:" + conversationId, JSON.stringify({
                     updatedAt: new Date().toISOString(),
-                    title: (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72)
+                    title: savedMeta?.title || (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72),
+                    messageCount: conversationMessageCount
                   }))
                 ]);
                 // Refresh long-term context periodically, not on every message.
                 // Each chat request already invokes the model once; this keeps background
                 // memory work bounded while retaining enough history for useful summaries.
-                if (!forgetHandled && updatedMemory.length >= 12 &&
-                    updatedMemory.length % 6 === 0 &&
+                if (!forgetHandled && conversationMessageCount >= 12 &&
+                    conversationMessageCount % 6 === 0 &&
                     ctx && typeof ctx.waitUntil === "function") {
                   ctx.waitUntil(updateIntelligenceMemory(env, {
                     profileKey,
@@ -446,10 +449,10 @@ ${conversationSummary || "No summary saved yet."}` },
         ].slice(-40);
         await Promise.all([
           env.MEMORY.put(memoryKey, JSON.stringify(updatedMemory)),
-          env.MEMORY.put("chatmeta:" + conversationId, JSON.stringify({ updatedAt: new Date().toISOString(), title: (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72) }))
+          env.MEMORY.put("chatmeta:" + conversationId, JSON.stringify({ updatedAt: new Date().toISOString(), title: savedMeta?.title || (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72), messageCount: conversationMessageCount }))
         ]);
-        if (!forgetHandled && updatedMemory.length >= 12 &&
-            updatedMemory.length % 6 === 0 &&
+        if (!forgetHandled && conversationMessageCount >= 12 &&
+            conversationMessageCount % 6 === 0 &&
             ctx && typeof ctx.waitUntil === "function") {
           ctx.waitUntil(updateIntelligenceMemory(env, {
             profileKey,
