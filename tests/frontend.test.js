@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [html, app, css] = await Promise.all([
+  readFile(new URL("../index.html", import.meta.url), "utf8"),
+  readFile(new URL("../app.js", import.meta.url), "utf8"),
+  readFile(new URL("../style.css", import.meta.url), "utf8")
+]);
+
+test("conversation management controls are present and wired", () => {
+  for (const id of ["historySelect", "renameChatBtn", "deleteChatBtn", "exportChatBtn", "copyLastBtn"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+    assert.ok(app.includes('getElementById("' + id + '")'));
+  }
+  assert.match(app, /method:\s*"PATCH"/);
+  assert.match(app, /method:\s*"DELETE"/);
+  assert.match(app, /createObjectURL/);
+});
+
+test("readability preferences are persisted and applied", () => {
+  assert.match(html, /textSizeBtn/);
+  assert.match(html, /densityBtn/);
+  assert.match(app, /neptune_text_size/);
+  assert.match(app, /neptune_compact_mode/);
+  assert.match(css, /--message-size/);
+  assert.match(css, /compact-mode/);
+});
+
+test("voice controls and quick prompts remain available", () => {
+  assert.match(html, /voiceToggle/);
+  assert.match(html, /voiceBtn/);
+  assert.match(app, /createStreamingSpeaker/);
+  assert.match(html, /Summarise chat/);
+  assert.match(html, /Explain simply/);
+  assert.match(html, /Make a plan/);
+});
