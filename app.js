@@ -112,7 +112,7 @@ function addMessage(role, text) {
   item.className = `message ${role}`;
   const speaker = document.createElement("span");
   speaker.className = "speaker";
-  speaker.textContent = role === "user" ? "YOU" : "N.E.P.T.U.N.E";
+  speaker.textContent = role === "user" ? "YOU" : "J.A.R.V.I.S.";
   const body = document.createElement("div");
   body.textContent = text;
   item.append(speaker, body);
@@ -133,7 +133,7 @@ function renderSaved() {
     item.className = `message ${msg.role}`;
     const speaker = document.createElement("span");
     speaker.className = "speaker";
-    speaker.textContent = msg.role === "user" ? "YOU" : "N.E.P.T.U.N.E";
+    speaker.textContent = msg.role === "user" ? "YOU" : "J.A.R.V.I.S.";
     const body = document.createElement("div");
     body.textContent = msg.content;
     item.append(speaker, body);
@@ -204,7 +204,7 @@ async function refreshSystemStatus() {
     const data = await response.json();
     shutdownActive = data.shutdown === true;
     const button = document.getElementById("shutdownBtn");
-    button.textContent = shutdownActive ? "RESTORE N.E.P.T.U.N.E" : "SHUT DOWN";
+    button.textContent = shutdownActive ? "RESTORE J.A.R.V.I.S." : "SHUT DOWN";
     document.getElementById("shutdownNotice").hidden = !shutdownActive;
     input.disabled = shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = shutdownActive || viewingHistory;
@@ -594,7 +594,7 @@ async function openHistory(id) {
       item.className = "message " + msg.role;
       const speaker = document.createElement("span");
       speaker.className = "speaker";
-      speaker.textContent = msg.role === "user" ? "YOU" : "N.E.P.T.U.N.E";
+      speaker.textContent = msg.role === "user" ? "YOU" : "J.A.R.V.I.S.";
       const body = document.createElement("div");
       body.textContent = msg.content;
       item.append(speaker, body);
@@ -616,10 +616,10 @@ function showThinking() {
   const indicator = document.createElement("div");
   indicator.className = "message assistant thinking";
   indicator.setAttribute("role", "status");
-  indicator.setAttribute("aria-label", "N.E.P.T.U.N.E is thinking");
+  indicator.setAttribute("aria-label", "J.A.R.V.I.S. is thinking");
   const speaker = document.createElement("span");
   speaker.className = "speaker";
-  speaker.textContent = "N.E.P.T.U.N.E";
+  speaker.textContent = "J.A.R.V.I.S.";
   const dot = document.createElement("span");
   dot.className = "thinking-dot";
   dot.setAttribute("aria-hidden", "true");
@@ -676,7 +676,7 @@ async function sendToNeptune(message, onText) {
   if (contentType.includes("application/json")) {
     const data = await response.json();
     const complete = typeof data.reply === "string" ? data.reply : data.response;
-    if (typeof complete !== "string") throw new Error(data.error || "N.E.P.T.U.N.E returned an invalid response.");
+    if (typeof complete !== "string") throw new Error(data.error || "J.A.R.V.I.S. returned an invalid response.");
     await reveal(complete);
   } else {
     if (!response.body) throw new Error("Streaming is not supported by this browser.");
@@ -703,7 +703,7 @@ async function sendToNeptune(message, onText) {
     if (!reply && buffer.trim().startsWith("{")) await parsePayload(buffer.trim());
   }
 
-  if (!reply) throw new Error("N.E.P.T.U.N.E returned an empty response. Please try again.");
+  if (!reply) throw new Error("J.A.R.V.I.S. returned an empty response. Please try again.");
   return reply;
 }
 
@@ -737,7 +737,7 @@ form.addEventListener("submit", async event => {
       if (!assistantBody) {
         thinking.classList.remove("thinking");
         const speaker = thinking.querySelector(".speaker");
-        if (speaker) speaker.textContent = "N.E.P.T.U.N.E";
+        if (speaker) speaker.textContent = "J.A.R.V.I.S.";
         assistantBody = document.createElement("div");
         thinking.appendChild(assistantBody);
       }
@@ -771,8 +771,8 @@ document.getElementById("shutdownBtn").addEventListener("click", async () => {
   if (!token || busy) return;
   const action = shutdownActive ? "restore" : "shutdown";
   const prompt = shutdownActive
-    ? "Restore N.E.P.T.U.N.E and allow chat responses again?"
-    : "Emergency shutdown will pause N.E.P.T.U.N.E's AI chat until you restore it. Continue?";
+    ? "Restore J.A.R.V.I.S. and allow chat responses again?"
+    : "Emergency shutdown will pause J.A.R.V.I.S.'s AI chat until you restore it. Continue?";
   if (!confirm(prompt)) return;
   const button = document.getElementById("shutdownBtn");
   button.disabled = true;
@@ -784,7 +784,7 @@ document.getElementById("shutdownBtn").addEventListener("click", async () => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to change system state.");
     shutdownActive = data.shutdown === true;
-    button.textContent = shutdownActive ? "RESTORE N.E.P.T.U.N.E" : "SHUT DOWN";
+    button.textContent = shutdownActive ? "RESTORE J.A.R.V.I.S." : "SHUT DOWN";
     document.getElementById("shutdownNotice").hidden = !shutdownActive;
     input.disabled = shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = shutdownActive || viewingHistory;
@@ -934,7 +934,7 @@ document.getElementById("exportChatBtn").addEventListener("click", () => {
     alert("There are no messages to export yet.");
     return;
   }
-  const blob = new Blob(["N.E.P.T.U.N.E conversation\\n\\n" + rows.join("\\n")], { type: "text/plain;charset=utf-8" });
+  const blob = new Blob(["J.A.R.V.I.S. conversation\\n\\n" + rows.join("\\n")], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -978,4 +978,4 @@ document.querySelectorAll(".suggestion").forEach(button => {
 
 initialiseVoice();
 validateSession();
-console.log("N.E.P.T.U.N.E interface initialised.");
+console.log("J.A.R.V.I.S. interface initialised.");
