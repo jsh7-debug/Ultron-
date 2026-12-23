@@ -17,7 +17,7 @@ test("every literal app.js element lookup exists in the page", () => {
 test("login copy and current frontend assets are present", () => {
   assert.match(html, /Welcome back Jack/);
   assert.match(html, /Please type in the password to login to N\.E\.P\.T\.U\.N\.E/);
-  assert.match(html, /app\.js\?v=26/);
+  assert.match(html, /app\\.js\\?v=27/);
   assert.match(html, /style\.css\?v=14/);
 });
 
@@ -43,6 +43,13 @@ test("server conversations are independent of login sessions", () => {
   assert.match(app, /conversationId: activeConversationId/);
   assert.match(app, /activeConversationId = crypto\.randomUUID\(\)/);
   assert.match(app, /method: "DELETE"/);
+});
+
+test("voice output is queued during streaming instead of after the full reply", () => {
+  assert.match(app, /const streamingSpeaker = createStreamingSpeaker\(\)/);
+  assert.match(app, /streamingSpeaker\.push\(chunk\)/);
+  assert.match(app, /streamingSpeaker\.finish\(\)/);
+  assert.match(app, /function createStreamingSpeaker\(\)/);
 });
 
 test("voice fallback is explained in an accessible status region", () => {
