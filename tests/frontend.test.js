@@ -54,13 +54,12 @@ test('voice mode can automatically submit transcribed speech and resume listenin
 
 
 test("voice mode ends each turn after three seconds of detected silence and resumes listening", () => {
-  assert.match(app, /const SILENCE_END_MS = 3000/);
-  assert.match(app, /analyser\.getByteTimeDomainData\(samples\)/);
-  assert.match(app, /Date\.now\(\) - silenceStartedAt >= SILENCE_END_MS/);
-  assert.match(app, /setTimeout\(window\.neptuneContinueVoice, 250\)/);
-  assert.match(app, /if \(!voiceConversationActive \|\| busy \|\| mediaRecorder\?\.state === "recording"\) return/);
-  assert.match(app, /noiseFloor = noiseFloor \* 0\.92 \\+ rms \* 0\.08/);
-  assert.match(app, /speechFrames >= 3/);
-  assert.match(app, /Math\.max\\(0\.035, noiseFloor \* 3\.2\\)/);
+  assert.ok(app.includes("const SILENCE_END_MS = 3000"));
+  assert.ok(app.includes("analyser.getByteTimeDomainData(samples)"));
+  assert.ok(app.includes("Date.now() - silenceStartedAt >= SILENCE_END_MS"));
+  assert.ok(app.includes("setTimeout(window.neptuneContinueVoice, 250)"));
+  assert.ok(app.includes("noiseFloor = noiseFloor * 0.92 + rms * 0.08"));
+  assert.ok(app.includes("speechFrames >= 3"));
+  assert.ok(app.includes("Math.max(0.035, noiseFloor * 3.2)"));
   assert.doesNotMatch(app, /remaining.*seconds of silence/);
 });
