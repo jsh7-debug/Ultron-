@@ -144,10 +144,17 @@ async function refreshSystemStatus() {
 
 function speakReply(text) {
   if (!voiceOutputEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance !== "function") return;
-  window.speechSynthesis.cancel();
+  const synth = window.speechSynthesis;
+  synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-GB";
-  window.speechSynthesis.speak(utterance);
+  utterance.rate = 1.08;
+  const voices = synth.getVoices();
+  const britishVoice = voices.find(voice => /^en-GB$/i.test(voice.lang));
+  if (britishVoice) utterance.voice = britishVoice;
+  synth.speak(utterance);
+  // iOS Safari can suspend speech unless synthesis was activated by a user gesture.
+  if (synth.paused) synth.resume();
 }
 
 function initialiseVoice() {
@@ -184,7 +191,17 @@ function initialiseVoice() {
     if (!("speechSynthesis" in window)) return;
     voiceOutputEnabled = !voiceOutputEnabled;
     toggle.textContent = voiceOutputEnabled ? "VOICE ON" : "VOICE OFF";
-    if (!voiceOutputEnabled) window.speechSynthesis.cancel();
+    if (voiceOutputEnabled) {
+      // Unlock speech output directly inside the tap gesture for iOS Safari.
+      const unlock = new SpeechSynthesisUtterance(" ");
+      unlock.volume = 0;
+      unlock.lang = "en-GB";
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(unlock);
+      window.speechSynthesis.resume();
+    } else {
+      window.speechSynthesis.cancel();
+    }
   });
   mic.addEventListener("click", () => {
     if (!recognition || shutdownActive || viewingHistory) return;
@@ -295,7 +312,7 @@ async function sendToUltron(message, onText) {
     for (const character of text) {
       reply += character;
       onText(character);
-      await new Promise(resolve => setTimeout(resolve, 2));
+      await new Promise(resolve => setTimeout(resolve, 1));
     }
   };
   const parsePayload = async payload => {
@@ -376,7 +393,6 @@ form.addEventListener("submit", async event => {
         thinking.appendChild(assistantBody);
       }
       assistantBody.textContent += character;
-      thinking.scrollIntoView({ behavior: "smooth", block: "end" });
     });
     if (!assistantBody) {
       thinking.remove();
