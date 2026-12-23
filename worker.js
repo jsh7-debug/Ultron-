@@ -124,10 +124,12 @@ async function updateIntelligenceMemory(env, { profileKey, summaryKey, latestMes
   const safeOlderMessages = olderMessages
     .filter(message => !sensitiveText.test(String(message.content || "")))
     .map(message => ({ role: message.role, content: String(message.content || "").slice(0, 1200) }));
+  const safeExistingSummary = sensitiveText.test(String(existingSummary)) ? "" : String(existingSummary).slice(0, 1400);
+  const safeLatestMessage = sensitiveText.test(String(latestMessage)) ? "" : String(latestMessage).slice(0, 1200);
   const prompt = {
-    existingSummary: String(existingSummary).slice(0, 1400),
+    existingSummary: safeExistingSummary,
     olderConversation: safeOlderMessages,
-    latestUserMessage: String(latestMessage).slice(0, 1200)
+    latestUserMessage: safeLatestMessage
   };
   const result = await env.AI.run(MODEL, { messages: [
     { role: "system", content: "You maintain N.E.P.T.U.N.E's private long-term context. Return valid JSON only with keys summary and facts. The summary must preserve useful project decisions, unfinished tasks, stable non-sensitive preferences and context needed to understand future follow-ups. Keep it under 1400 characters. Facts must contain only stable, explicitly stated, non-sensitive user preferences, interests, goals or project details. Never store health, mental health, medical, financial account, precise location, relationship/sexual, political, religious, identity, password, security, or other sensitive information. Do not infer facts. Use an empty facts object when nothing qualifies. Format: {\"summary\":\"...\",\"facts\":{\"key\":\"value\"}}." },
@@ -247,7 +249,8 @@ export default {
       const id = historyDeleteMatch[1];
       await Promise.all([
         env.MEMORY.delete("chat:" + id),
-        env.MEMORY.delete("chatmeta:" + id)
+        env.MEMORY.delete("chatmeta:" + id),
+        env.MEMORY.delete("chatmemory:" + id)
       ]);
       return respond({ deleted: true });
     }
@@ -386,7 +389,12 @@ ${conversationSummary || "No summary saved yet."}` },
                     title: (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72)
                   }))
                 ]);
-                if (!forgetHandled && ctx && typeof ctx.waitUntil === "function") {
+                // Refresh long-term context periodically, not on every message.
+                // Each chat request already invokes the model once; this keeps background
+                // memory work bounded while retaining enough history for useful summaries.
+                if (!forgetHandled && updatedMemory.length >= 12 &&
+                    updatedMemory.length % 6 === 0 &&
+                    ctx && typeof ctx.waitUntil === "function") {
                   ctx.waitUntil(updateIntelligenceMemory(env, {
                     profileKey,
                     summaryKey,
@@ -422,14 +430,16 @@ ${conversationSummary || "No summary saved yet."}` },
           env.MEMORY.put(memoryKey, JSON.stringify(updatedMemory)),
           env.MEMORY.put("chatmeta:" + conversationId, JSON.stringify({ updatedAt: new Date().toISOString(), title: (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72) }))
         ]);
-        if (!forgetHandled && ctx && typeof ctx.waitUntil === "function") {
-                  ctx.waitUntil(updateIntelligenceMemory(env, {
-                    profileKey,
-                    summaryKey,
-                    latestMessage: body.message.trim(),
-                    conversationMessages: updatedMemory
-                  }).catch(() => {}));
-                }
+        if (!forgetHandled && updatedMemory.length >= 12 &&
+            updatedMemory.length % 6 === 0 &&
+            ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(updateIntelligenceMemory(env, {
+            profileKey,
+            summaryKey,
+            latestMessage: body.message.trim(),
+            conversationMessages: updatedMemory
+          }).catch(() => {}));
+        }
         return respond({ reply });
       } catch (error) {
         if (error.message === "Request body is too large.") return respond({ error: error.message }, 413);
