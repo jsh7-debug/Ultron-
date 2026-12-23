@@ -184,8 +184,9 @@ function initialiseVoice() {
       mic.title = "Voice input could not be started in this browser.";
     }
   } else {
-    mic.disabled = true;
-    mic.title = "Voice input is not supported by this browser.";
+    // Keep the control available and explain the iPhone browser limitation.
+    mic.disabled = false;
+    mic.title = "This browser does not expose speech recognition to web pages.";
   }
   toggle.addEventListener("click", () => {
     if (!("speechSynthesis" in window)) return;
@@ -193,8 +194,7 @@ function initialiseVoice() {
     toggle.textContent = voiceOutputEnabled ? "VOICE ON" : "VOICE OFF";
     if (voiceOutputEnabled) {
       // Unlock speech output directly inside the tap gesture for iOS Safari.
-      const unlock = new SpeechSynthesisUtterance(" ");
-      unlock.volume = 0;
+      const unlock = new SpeechSynthesisUtterance("Voice enabled.");
       unlock.lang = "en-GB";
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(unlock);
@@ -204,7 +204,12 @@ function initialiseVoice() {
     }
   });
   mic.addEventListener("click", () => {
-    if (!recognition || shutdownActive || viewingHistory) return;
+    if (shutdownActive || viewingHistory) return;
+    if (!recognition) {
+      alert("Voice input isn't supported by this browser. On iPhone, use the microphone on the iOS keyboard for dictation, or use ULTRON in a supported browser/device. Full built-in voice needs a native iPhone app.");
+      input.focus();
+      return;
+    }
     try {
       if (listening) recognition.stop();
       else recognition.start();
