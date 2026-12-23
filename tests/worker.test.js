@@ -207,7 +207,7 @@ test("background intelligence memory saves summaries and filters sensitive profi
     if (String(options.messages?.[0]?.content || "").includes("private long-term context")) {
       return { response: JSON.stringify({
         summary: "The owner wants N.E.P.T.U.N.E to remain free and is building it in stages.",
-        facts: { interests: "AI development", medical: "Sensitive detail" }
+        facts: { interests: "AI development", medical: "Sensitive detail", personalDetails: "Should not be stored" }
       }) };
     }
     return { response: "Stage 2 context reply." };
@@ -223,4 +223,22 @@ test("background intelligence memory saves summaries and filters sensitive profi
   const profile = await env.MEMORY.get("profile:owner", "json");
   assert.equal(profile.interests, "AI development");
   assert.equal(profile.medical, undefined);
+  assert.equal(profile.personaldetails, undefined);
+});
+
+
+test("forgetting a saved profile item also clears its conversation summary", async () => {
+  const token = await signIn();
+  const id = crypto.randomUUID();
+  await env.MEMORY.put("profile:owner", JSON.stringify({ interests: "Old preference", name: "Jack" }));
+  await env.MEMORY.put("chatmemory:" + id, "Older summary containing a saved preference.");
+  env.AI.run = async () => ({ response: "I have updated your memory." });
+  const response = await worker.fetch(request("/api/chat", {
+    method: "POST", token, body: { message: "Please forget interests.", conversationId: id }
+  }), env);
+  assert.equal(response.status, 200);
+  const profile = await env.MEMORY.get("profile:owner", "json");
+  assert.equal(profile.interests, undefined);
+  assert.equal(profile.name, "Jack");
+  assert.equal(await env.MEMORY.get("chatmemory:" + id), null);
 });
