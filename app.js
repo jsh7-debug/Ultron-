@@ -39,7 +39,7 @@ function setSignedIn(value) {
   }
   input.disabled = !value || shutdownActive || viewingHistory;
   document.getElementById("sendBtn").disabled = !value || shutdownActive || viewingHistory;
-  document.getElementById("voiceBtn").disabled = !value || !recognition || shutdownActive || viewingHistory;
+  document.getElementById("voiceBtn").disabled = !value || shutdownActive || viewingHistory;
 }
 
 function chatStorageKey() {
@@ -137,7 +137,7 @@ async function refreshSystemStatus() {
     document.getElementById("shutdownNotice").hidden = !shutdownActive;
     input.disabled = shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = shutdownActive || viewingHistory;
-    document.getElementById("voiceBtn").disabled = !recognition || shutdownActive || viewingHistory;
+    document.getElementById("voiceBtn").disabled = shutdownActive || viewingHistory;
   } catch {}
 }
 
@@ -314,10 +314,16 @@ async function sendToUltron(message, onText) {
   let buffer = "";
   let reply = "";
   const reveal = async text => {
-    for (const character of text) {
-      reply += character;
-      onText(character);
-      await new Promise(resolve => setTimeout(resolve, 1));
+    // Keep the typewriter effect, but reveal two characters per timer tick.
+    // Mobile browsers clamp very short timers, so this is noticeably faster
+    // than scheduling a separate timer for every character.
+    for (let i = 0; i < text.length; i += 2) {
+      const chunk = text.slice(i, i + 2);
+      for (const character of chunk) {
+        reply += character;
+        onText(character);
+      }
+      if (i + 2 < text.length) await new Promise(resolve => setTimeout(resolve, 1));
     }
   };
   const parsePayload = async payload => {
@@ -416,7 +422,7 @@ form.addEventListener("submit", async event => {
     busy = false;
     input.disabled = !token || shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = !token || shutdownActive || viewingHistory;
-    document.getElementById("voiceBtn").disabled = !token || !recognition || shutdownActive || viewingHistory;
+    document.getElementById("voiceBtn").disabled = !token || shutdownActive || viewingHistory;
     if (token && !shutdownActive && !viewingHistory) input.focus();
   }
 });
@@ -443,7 +449,7 @@ document.getElementById("shutdownBtn").addEventListener("click", async () => {
     document.getElementById("shutdownNotice").hidden = !shutdownActive;
     input.disabled = shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = shutdownActive || viewingHistory;
-    document.getElementById("voiceBtn").disabled = !recognition || shutdownActive || viewingHistory;
+    document.getElementById("voiceBtn").disabled = shutdownActive || viewingHistory;
   } catch (error) {
     alert(error.message);
   } finally { button.disabled = false; }
