@@ -3,25 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#050b18">
-  <meta name="description" content="N.E.P.T.U.N.E personal AI workspace · human wellbeing and oversight">
-  <title>N.E.P.T.U.N.E</title>
-  <link rel="stylesheet" href="./style.css?v=17">
+  <meta name="theme-color" content="#06131b">
+  <meta name="description" content="J.A.R.V.I.S. personal AI workspace · human wellbeing and oversight">
+  <title>J.A.R.V.I.S.</title>
+  <link rel="stylesheet" href="./style.css?v=18">
 </head>
 <body>
   <main class="app-shell signed-out">
     <header class="topbar">
-      <div class="brand-mark" aria-hidden="true">N</div>
+      <div class="brand-mark" aria-hidden="true">J</div>
       <div class="brand-copy">
-        <h1>N.E.P.T.U.N.E</h1>
-        <p class="brand-meaning">Networked Entity for Protection, Thought, Understanding and Nurturing Excellence</p>
+        <h1>J.A.R.V.I.S.</h1>
+        <p class="brand-meaning">Just A Rather Very Intelligent System</p>
       </div>
       <div class="topbar-actions">
         <select id="historySelect" class="history-select" aria-label="Previous conversations" disabled><option value="">HISTORY</option></select>
         <button id="renameChatBtn" class="text-button" type="button" hidden>RENAME</button>
         <button id="deleteChatBtn" class="text-button" type="button" hidden>DELETE</button>
         <button id="exportChatBtn" class="text-button" type="button" hidden>EXPORT</button>
-        <button id="copyLastBtn" class="text-button" type="button" title="Copy the latest N.E.P.T.U.N.E reply">COPY</button>
+        <button id="copyLastBtn" class="text-button" type="button" title="Copy the latest J.A.R.V.I.S. reply">COPY</button>
         <button id="textSizeBtn" class="text-button" type="button" title="Change message text size">TEXT 14</button>
         <button id="densityBtn" class="text-button" type="button" title="Toggle compact chat layout">DENSITY</button>
         <button id="voiceToggle" class="text-button" type="button">VOICE OFF</button>
@@ -35,11 +35,11 @@
     <section class="login-panel" id="loginPanel">
       <div class="eyebrow">PRIVATE SYSTEM · OWNER AUTHENTICATION</div>
       <h2>Welcome back Jack</h2>
-      <p>Please type in the password to login to N.E.P.T.U.N.E.</p>
+      <p>Please type in the password to login to J.A.R.V.I.S..</p>
       <form id="loginForm" class="login-form" autocomplete="off">
         <label for="passwordInput">OWNER PASSWORD</label>
         <input id="passwordInput" name="neptune-owner-access" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="256" required placeholder="Enter owner password">
-        <button type="submit">UNLOCK N.E.P.T.U.N.E</button>
+        <button type="submit">UNLOCK J.A.R.V.I.S.</button>
         <p id="loginError" class="login-error" role="status"></p>
       </form>
     </section>
@@ -47,10 +47,10 @@
     <section class="welcome" id="welcome" hidden>
       <div class="eyebrow">SYSTEM ONLINE · LIVE AI CONNECTED</div>
       <h2>What are we<br><span>building today?</span></h2>
-      <p>Networked Entity for Protection, Thought, Understanding and Nurturing Excellence. A personal AI workspace built around human wellbeing and human oversight.</p>
+      <p>Just A Rather Very Intelligent System. A personal AI workspace built around human wellbeing and human oversight.</p>
       <div class="quick-actions">
-        <button class="suggestion" data-prompt="Help me plan the next development stage for N.E.P.T.U.N.E.">Plan N.E.P.T.U.N.E</button>
-        <button class="suggestion" data-prompt="Help me design N.E.P.T.U.N.E's personality.">Design personality</button>
+        <button class="suggestion" data-prompt="Help me plan the next development stage for J.A.R.V.I.S..">Plan J.A.R.V.I.S.</button>
+        <button class="suggestion" data-prompt="Help me design J.A.R.V.I.S.'s personality.">Design personality</button>
         <button class="suggestion" data-prompt="Summarise our conversation so far, including decisions and next steps.">Summarise chat</button>
         <button class="suggestion" data-prompt="Explain the last answer more simply, with an example.">Explain simply</button>
         <button class="suggestion" data-prompt="Turn this into a practical step-by-step plan.">Make a plan</button>
@@ -58,18 +58,18 @@
       </div>
     </section>
 
-    <div id="shutdownNotice" class="shutdown-notice" role="status" hidden>N.E.P.T.U.N.E is paused. Restore the system to resume AI chat.</div>
+    <div id="shutdownNotice" class="shutdown-notice" role="status" hidden>J.A.R.V.I.S. is paused. Restore the system to resume AI chat.</div>
     <section id="messages" class="messages" aria-live="polite" aria-label="Conversation"></section>
     <div class="mode-note"><span class="status-dot"></span> PRIVATE SESSION · CHAT HISTORY SAVED ON THIS DEVICE AND OWNER STORAGE</div>
     <p id="voiceStatus" class="voice-status" role="status" aria-live="polite"></p>
     <form id="chatForm" class="composer">
-      <label class="sr-only" for="messageInput">Message N.E.P.T.U.N.E</label>
-      <textarea id="messageInput" rows="1" placeholder="Message N.E.P.T.U.N.E..." maxlength="4000"></textarea>
+      <label class="sr-only" for="messageInput">Message J.A.R.V.I.S.</label>
+      <textarea id="messageInput" rows="1" placeholder="Message J.A.R.V.I.S...." maxlength="4000"></textarea>
       <button id="voiceBtn" class="voice-button" type="button" aria-label="Start voice conversation" title="Start voice conversation"><svg class="wave-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 6v12M11 3v18M15 7v10M19 10v4M22 9v6"/></svg></button>
       <button id="sendBtn" type="submit" aria-label="Send message">↑</button>
     </form>
-    <footer>N.E.P.T.U.N.E IS YOUR PRIVATE DEVELOPMENT PROJECT · YOU CONTROL ITS FEATURES</footer>
+    <footer>J.A.R.V.I.S. IS YOUR PRIVATE DEVELOPMENT PROJECT · YOU CONTROL ITS FEATURES</footer>
   </main>
-  <script src="./app.js?v=33"></script>
+  <script src="./app.js?v=34"></script>
 </body>
 </html>
