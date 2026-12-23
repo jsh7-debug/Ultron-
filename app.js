@@ -72,6 +72,34 @@ function resizeComposer() {
   input.style.overflowY = input.scrollHeight > 130 ? "auto" : "hidden";
 }
 
+const TEXT_SIZE_KEY = "neptune_text_size";
+const DENSITY_KEY = "neptune_compact_mode";
+function applyDisplayPreferences() {
+  let savedSize = 14;
+  try { savedSize = Number(localStorage.getItem(TEXT_SIZE_KEY)) || 14; } catch {}
+  const size = [14, 16, 18].includes(savedSize) ? savedSize : 14;
+  document.documentElement.style.setProperty("--message-size", size + "px");
+  document.getElementById("textSizeBtn").textContent = "TEXT " + size;
+  let compact = false;
+  try { compact = localStorage.getItem(DENSITY_KEY) === "1"; } catch {}
+  appShell.classList.toggle("compact-mode", compact);
+  document.getElementById("densityBtn").textContent = compact ? "COMPACT ON" : "COMPACT OFF";
+}
+document.getElementById("textSizeBtn").addEventListener("click", () => {
+  const current = Number(getComputedStyle(document.documentElement).getPropertyValue("--message-size").replace("px", "")) || 14;
+  const next = current >= 18 ? 14 : current + 2;
+  document.documentElement.style.setProperty("--message-size", next + "px");
+  document.getElementById("textSizeBtn").textContent = "TEXT " + next;
+  try { localStorage.setItem(TEXT_SIZE_KEY, String(next)); } catch {}
+});
+document.getElementById("densityBtn").addEventListener("click", () => {
+  const compact = !appShell.classList.contains("compact-mode");
+  appShell.classList.toggle("compact-mode", compact);
+  document.getElementById("densityBtn").textContent = compact ? "COMPACT ON" : "COMPACT OFF";
+  try { localStorage.setItem(DENSITY_KEY, compact ? "1" : "0"); } catch {}
+});
+applyDisplayPreferences();
+
 input.addEventListener("input", resizeComposer);
 resizeComposer();
 
