@@ -25,6 +25,7 @@ let historyLoading = false;
 let followOutput = true;
 let token = sessionStorage.getItem(TOKEN_KEY);
 let activeConversationId = sessionStorage.getItem(CONVERSATION_KEY) || null;
+let viewingConversationId = null;
 
 function setSignedIn(value) {
   appShell.classList.toggle("signed-out", !value);
@@ -37,9 +38,15 @@ function setSignedIn(value) {
     document.getElementById("newChatBtn").hidden = true;
     document.getElementById("shutdownBtn").hidden = true;
     document.getElementById("shutdownNotice").hidden = true;
+    document.getElementById("renameChatBtn").hidden = true;
+    document.getElementById("deleteChatBtn").hidden = true;
+    document.getElementById("exportChatBtn").hidden = true;
   } else {
     document.getElementById("shutdownBtn").hidden = false;
     document.getElementById("newChatBtn").hidden = false;
+    document.getElementById("renameChatBtn").hidden = false;
+    document.getElementById("deleteChatBtn").hidden = false;
+    document.getElementById("exportChatBtn").hidden = false;
   }
   input.disabled = !value || shutdownActive || viewingHistory;
   document.getElementById("sendBtn").disabled = !value || shutdownActive || viewingHistory;
@@ -120,6 +127,7 @@ async function signIn(password) {
   sessionStorage.setItem(TOKEN_KEY, token);
   history = [];
   activeConversationId = crypto.randomUUID();
+  viewingConversationId = null;
   sessionStorage.setItem(CONVERSATION_KEY, activeConversationId);
   messagesEl.replaceChildren();
   welcome.hidden = false;
@@ -361,6 +369,7 @@ async function openHistory(id) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to open conversation.");
     viewingHistory = true;
+    viewingConversationId = id;
     messagesEl.replaceChildren();
     for (const msg of data.messages || []) {
       if (!msg || !["user", "assistant"].includes(msg.role) || typeof msg.content !== "string") continue;
@@ -571,6 +580,7 @@ document.getElementById("shutdownBtn").addEventListener("click", async () => {
 document.getElementById("newChatBtn").addEventListener("click", () => {
   if (busy) return;
   viewingHistory = false;
+  viewingConversationId = null;
   activeConversationId = crypto.randomUUID();
   sessionStorage.setItem(CONVERSATION_KEY, activeConversationId);
   history = [];
@@ -614,6 +624,79 @@ document.getElementById("clearBtn").addEventListener("click", async () => {
   }
 });
 
+
+document.getElementById("renameChatBtn").addEventListener("click", async () => {
+  if (!token || busy) return;
+  const conversationId = viewingHistory ? viewingConversationId : activeConversationId;
+  if (!conversationId) return;
+  const current = [...document.getElementById("historySelect").options].find(option => option.value === conversationId);
+  const title = prompt("Enter a name for this conversation (maximum 60 characters):", current?.text.replace(/^.*? · /, "") || "");
+  if (title === null) return;
+  try {
+    const response = await fetch(API_URL + "/api/history/" + encodeURIComponent(conversationId), {
+      method: "PATCH", cache: "no-store",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ title })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to rename conversation.");
+    await loadHistory();
+    const option = [...document.getElementById("historySelect").options].find(item => item.value === conversationId);
+    if (option) option.textContent = data.title;
+    if (viewingHistory) document.getElementById("historySelect").value = conversationId;
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
+document.getElementById("deleteChatBtn").addEventListener("click", async () => {
+  if (!token || busy) return;
+  const conversationId = viewingHistory ? viewingConversationId : activeConversationId;
+  if (!conversationId) return;
+  if (!confirm("Permanently delete this conversation and its saved summary?")) return;
+  try {
+    const response = await fetch(API_URL + "/api/history/" + encodeURIComponent(conversationId), {
+      method: "DELETE", cache: "no-store",
+      headers: { Authorization: "Bearer " + token }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Unable to delete conversation.");
+    if (viewingHistory) {
+      document.getElementById("newChatBtn").click();
+    } else {
+      const key = chatStorageKey();
+      if (key) localStorage.removeItem(key);
+      history = [];
+      messagesEl.replaceChildren();
+      welcome.hidden = false;
+    }
+    await loadHistory();
+  } catch (error) {
+    alert(error.message);
+  }
+});
+
+document.getElementById("exportChatBtn").addEventListener("click", () => {
+  const rows = [...messagesEl.querySelectorAll(".message")].map(item => {
+    const speaker = item.querySelector(".speaker")?.textContent || "MESSAGE";
+    const body = [...item.children].find(child => !child.classList.contains("speaker"));
+    return speaker + "\\n" + (body?.textContent || "") + "\\n";
+  });
+  if (!rows.length) {
+    alert("There are no messages to export yet.");
+    return;
+  }
+  const blob = new Blob(["N.E.P.T.U.N.E conversation\\n\\n" + rows.join("\\n")], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "neptune-conversation-" + new Date().toISOString().slice(0, 10) + ".txt";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+});
+
 document.getElementById("logoutBtn").addEventListener("click", async () => {
   const activeToken = token;
   try {
@@ -631,6 +714,7 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(CONVERSATION_KEY);
   activeConversationId = null;
+  viewingConversationId = null;
   history = [];
   messagesEl.replaceChildren();
   welcome.hidden = false;
