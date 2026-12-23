@@ -16,7 +16,7 @@ test("every literal app.js element lookup exists in the page", () => {
 
 test("login copy and current frontend assets are present", () => {
   assert.match(html, /Welcome back Jack/);
-  assert.match(html, /Please type in the password to login to N\.E\.P\.T\.U\.N\.E/);
+  assert.ok(html.includes("Please type in the password to login to J.A.R.V.I.S."));
   assert.match(html, /app\.js\?v=[0-9]+/);
   assert.match(html, /style\.css\?v=[0-9]+/);
 });
