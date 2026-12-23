@@ -55,6 +55,15 @@ function scrollToLatest() {
   if (followOutput) messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
+function resizeComposer() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 130) + "px";
+  input.style.overflowY = input.scrollHeight > 130 ? "auto" : "hidden";
+}
+
+input.addEventListener("input", resizeComposer);
+resizeComposer();
+
 messagesEl.addEventListener("scroll", () => {
   followOutput = isNearBottom();
 }, { passive: true });
@@ -279,6 +288,8 @@ async function openHistory(id) {
       messagesEl.appendChild(item);
     }
     welcome.hidden = true;
+    followOutput = true;
+    scrollToLatest();
     input.disabled = true;
     document.getElementById("sendBtn").disabled = true;
     document.getElementById("newChatBtn").hidden = false;
@@ -327,14 +338,11 @@ async function sendToNeptune(message, onText) {
   let buffer = "";
   let reply = "";
   const reveal = async text => {
-    // Batch small chunks so mobile browsers do less DOM work while typing.
-    for (let i = 0; i < text.length; i += 4) {
-      const chunk = text.slice(i, i + 4);
-      reply += chunk;
-      onText(chunk);
-      scrollToLatest();
-      if (i + 3 < text.length) await new Promise(resolve => setTimeout(resolve, 4));
-    }
+    // Let the model's stream control the pace; avoid adding artificial per-character delays.
+    if (!text) return;
+    reply += text;
+    onText(text);
+    scrollToLatest();
   };
   const parsePayload = async payload => {
     const value = payload.trim();
@@ -402,6 +410,7 @@ form.addEventListener("submit", async event => {
   input.disabled = true;
   addMessage("user", message);
   input.value = "";
+  resizeComposer();
   const thinking = showThinking();
   let assistantBody = null;
   try {
@@ -471,6 +480,8 @@ document.getElementById("newChatBtn").addEventListener("click", () => {
   input.disabled = shutdownActive;
   document.getElementById("sendBtn").disabled = shutdownActive;
   renderSaved();
+  followOutput = true;
+  scrollToLatest();
   input.focus();
 });
 
