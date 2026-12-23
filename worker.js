@@ -119,7 +119,7 @@ async function authorized(request, env) {
 
 async function updateIntelligenceMemory(env, { profileKey, summaryKey, latestMessage, conversationMessages }) {
   const existingSummary = await env.MEMORY.get(summaryKey) || "";
-  const olderMessages = conversationMessages.slice(0, -12).slice(-28);
+  const olderMessages = conversationMessages.slice(0, -2).slice(-36);
   const sensitiveText = /health|medical|diagnos|mental health|medication|bank|account number|password|precise address|home address|relationship|sexual|politic|relig|ethnic|race|self-harm|suicid/i;
   const safeOlderMessages = olderMessages
     .filter(message => !sensitiveText.test(String(message.content || "")))
@@ -290,6 +290,38 @@ export default {
       return respond({ loggedOut: true });
     }
 
+    if (request.method === "POST" && url.pathname === "/api/transcribe") {
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
+      if ((await env.MEMORY.get("system:shutdown")) === "true") return respond({ error: "N.E.P.T.U.N.E is paused." }, 503);
+      try {
+        const declaredLength = Number(request.headers.get("Content-Length") || 0);
+        if (declaredLength > 8 * 1024 * 1024) return respond({ error: "That recording is too large. Please try a shorter recording." }, 413);
+        if (!request.body) return respond({ error: "No audio was received." }, 400);
+        const audioBytes = new Uint8Array(await request.arrayBuffer());
+        if (!audioBytes.length) return respond({ error: "The recording was empty. Please try again." }, 400);
+        if (audioBytes.length > 8 * 1024 * 1024) return respond({ error: "That recording is too large. Please try a shorter recording." }, 413);
+        let binary = "";
+        for (let offset = 0; offset < audioBytes.length; offset += 0x8000) {
+          binary += String.fromCharCode(...audioBytes.subarray(offset, offset + 0x8000));
+        }
+        const audio = btoa(binary);
+        const transcription = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+          audio,
+          task: "transcribe",
+          language: "en",
+          vad_filter: true,
+          condition_on_previous_text: false
+        });
+        const text = typeof transcription?.text === "string" ? transcription.text.trim()
+          : typeof transcription?.transcription_info?.text === "string" ? transcription.transcription_info.text.trim() : "";
+        if (!text) return respond({ error: "I couldn't hear any clear speech. Please try again." }, 422);
+        return respond({ text });
+      } catch (error) {
+        console.error("N.E.P.T.U.N.E transcription failed:", error);
+        return respond({ error: "Voice transcription failed. Please try again or use keyboard dictation." }, 500);
+      }
+    }
+
     if (request.method === "POST" && url.pathname === "/api/chat") {
       if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
       if ((await env.MEMORY.get("system:shutdown")) === "true") return respond({ error: "N.E.P.T.U.N.E is paused by the owner. Restore the system to continue." }, 503);
@@ -305,7 +337,8 @@ export default {
         }
         const memoryKey = "chat:" + conversationId;
         const profileKey = "profile:owner";
-        const summaryKey = "chatmemory:" + conversationId;
+        // Owner memory is shared across conversations; chat history remains isolated by ID.
+        const summaryKey = "memory:owner";
         const [savedProfile, savedMemory, savedSummary, savedMeta] = await Promise.all([
           env.MEMORY.get(profileKey, "json"),
           env.MEMORY.get(memoryKey, "json"),
@@ -413,7 +446,7 @@ ${conversationSummary || "No summary saved yet."}` },
                 // Refresh long-term context periodically, not on every message.
                 // Each chat request already invokes the model once; this keeps background
                 // memory work bounded while retaining enough history for useful summaries.
-                if (!forgetHandled && conversationMessageCount >= 12 &&
+                if (!forgetHandled && conversationMessageCount >= 6 &&
                     conversationMessageCount % 6 === 0 &&
                     ctx && typeof ctx.waitUntil === "function") {
                   ctx.waitUntil(updateIntelligenceMemory(env, {
@@ -451,7 +484,7 @@ ${conversationSummary || "No summary saved yet."}` },
           env.MEMORY.put(memoryKey, JSON.stringify(updatedMemory)),
           env.MEMORY.put("chatmeta:" + conversationId, JSON.stringify({ updatedAt: new Date().toISOString(), title: savedMeta?.title || (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72), messageCount: conversationMessageCount }))
         ]);
-        if (!forgetHandled && conversationMessageCount >= 12 &&
+        if (!forgetHandled && conversationMessageCount >= 6 &&
             conversationMessageCount % 6 === 0 &&
             ctx && typeof ctx.waitUntil === "function") {
           ctx.waitUntil(updateIntelligenceMemory(env, {
