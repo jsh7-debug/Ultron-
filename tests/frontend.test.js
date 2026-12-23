@@ -45,7 +45,7 @@ test("voice button uses waveform icon and recorder-first input", () => {
   assert.ok(app.includes('mic.setAttribute("aria-label", state === "listening" ? "Listening to you" : state === "processing" ? "Processing voice message" : "Start voice conversation");'));
   assert.match(app, /getUserMedia/);
   assert.match(app, /mediaRecorder\.start\(250\)/);
-  assert.match(app, /Transcribing your recording/);
+  assert.match(app, /Processing your message…/);
   assert.match(css, /\.voice-button\.is-listening/);
   assert.match(css, /@keyframes wave-pulse/);
 });
