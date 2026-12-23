@@ -300,15 +300,28 @@ function createStreamingSpeaker() {
 function initialiseVoice() {
   const toggle = document.getElementById("voiceToggle");
   const mic = document.getElementById("voiceBtn");
-  if (!("speechSynthesis" in window)) {
-    toggle.disabled = true;
-    toggle.textContent = "VOICE N/A";
-  }
+  const status = document.getElementById("voiceStatus");
   const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
   let mediaRecorder = null;
   let mediaStream = null;
   let recordedChunks = [];
   let recordingTimer = null;
+  let transcriptionPending = false;
+
+  const setVoiceState = (state, message = "") => {
+    mic.classList.toggle("is-listening", state === "listening");
+    mic.classList.toggle("is-processing", state === "processing");
+    mic.setAttribute("aria-pressed", state === "listening" ? "true" : "false");
+    mic.setAttribute("aria-label", state === "listening" ? "Stop recording" : state === "processing" ? "Transcribing recording" : "Start voice input");
+    mic.title = state === "listening" ? "Stop recording" : state === "processing" ? "Transcribing…" : "Voice input";
+    mic.disabled = !token || shutdownActive || viewingHistory || state === "processing";
+    if (status) status.textContent = message;
+  };
+
+  const stopTracks = () => {
+    for (const track of mediaStream?.getTracks?.() || []) track.stop();
+    mediaStream = null;
+  };
 
   const stopRecording = () => {
     if (recordingTimer) clearTimeout(recordingTimer);
@@ -316,100 +329,101 @@ function initialiseVoice() {
     if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
   };
 
-  const startRecording = async () => {
-    const status = document.getElementById("voiceStatus");
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      if (status) status.textContent = "Voice recording isn't supported here. Please use your iPhone keyboard microphone to dictate.";
+  const transcribeBlob = async blob => {
+    setVoiceState("processing", "Transcribing your recording…");
+    if (!blob.size) {
+      setVoiceState("idle", "No audio was captured. Please try again.");
       return;
     }
     try {
-      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const preferredTypes = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
-      const mimeType = preferredTypes.find(type => MediaRecorder.isTypeSupported?.(type));
+      const response = await fetch(API_URL + "/api/transcribe", {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": blob.type || "application/octet-stream"
+        },
+        body: blob
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Voice transcription failed.");
+      input.value = (input.value.trim() ? input.value.trim() + " " : "") + data.text;
+      input.focus();
+      resizeComposer();
+      setVoiceState("idle", "Voice added. Press send when you're ready.");
+    } catch (error) {
+      setVoiceState("idle", error.message || "Voice transcription failed.");
+    }
+  };
+
+  const startRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      // Last-resort fallback for browsers with speech recognition but no recording API.
+      if (SpeechRecognitionAPI) {
+        try {
+          recognition = new SpeechRecognitionAPI();
+          recognition.lang = "en-GB";
+          recognition.continuous = false;
+          recognition.interimResults = false;
+          recognition.onstart = () => setVoiceState("listening", "Listening… tap the waveform again to stop.");
+          recognition.onresult = event => {
+            const transcript = event.results?.[0]?.[0]?.transcript;
+            if (transcript) {
+              input.value = (input.value.trim() ? input.value.trim() + " " : "") + transcript;
+              input.focus();
+              resizeComposer();
+            }
+          };
+          recognition.onerror = event => setVoiceState("idle", event.error === "not-allowed"
+            ? "Microphone permission was denied. Allow microphone access for this site."
+            : "Speech recognition failed. Please try again.");
+          recognition.onend = () => setVoiceState("idle", "Voice input finished.");
+          recognition.start();
+          return;
+        } catch {}
+      }
+      setVoiceState("idle", "This browser cannot access voice recording. Check microphone permissions or use keyboard dictation.");
+      return;
+    }
+
+    try {
+      setVoiceState("processing", "Requesting microphone access…");
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      const candidates = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+      const mimeType = candidates.find(type => MediaRecorder.isTypeSupported?.(type));
       mediaRecorder = mimeType ? new MediaRecorder(mediaStream, { mimeType }) : new MediaRecorder(mediaStream);
       recordedChunks = [];
       mediaRecorder.ondataavailable = event => {
         if (event.data?.size) recordedChunks.push(event.data);
       };
       mediaRecorder.onerror = () => {
-        if (status) status.textContent = "The microphone recording failed. Please try again.";
-        mic.textContent = "MIC";
+        stopTracks();
+        setVoiceState("idle", "The recording failed. Please try again.");
       };
       mediaRecorder.onstop = async () => {
-        mic.textContent = "MIC";
-        if (status) status.textContent = "Transcribing your voice…";
         const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/mp4" });
-        for (const track of mediaStream?.getTracks?.() || []) track.stop();
-        mediaStream = null;
-        if (!blob.size) {
-          if (status) status.textContent = "No audio was captured. Please try again.";
-          return;
-        }
-        try {
-          const response = await fetch(API_URL + "/api/transcribe", {
-            method: "POST",
-            cache: "no-store",
-            headers: { Authorization: "Bearer " + token, "Content-Type": blob.type || "application/octet-stream" },
-            body: blob
-          });
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.error || "Voice transcription failed.");
-          input.value = (input.value.trim() ? input.value.trim() + " " : "") + data.text;
-          input.focus();
-          resizeComposer();
-          if (status) status.textContent = "Voice added to your message. Press send when you're ready.";
-        } catch (error) {
-          if (status) status.textContent = error.message || "Voice transcription failed.";
-        }
+        stopTracks();
+        await transcribeBlob(blob);
       };
-      mediaRecorder.start();
-      mic.textContent = "STOP";
-      if (status) status.textContent = "Listening… tap STOP when you've finished (30-second limit).";
+      mediaRecorder.start(250);
+      setVoiceState("listening", "Listening… tap the waveform to finish (up to 30 seconds).");
       recordingTimer = setTimeout(stopRecording, 30000);
     } catch (error) {
-      for (const track of mediaStream?.getTracks?.() || []) track.stop();
-      mediaStream = null;
-      mic.textContent = "MIC";
-      if (status) status.textContent = error.name === "NotAllowedError"
-        ? "Microphone access was denied. Allow microphone access for this site in your browser settings."
-        : "Couldn't start the microphone. Check that your browser has microphone access.";
+      stopTracks();
+      setVoiceState("idle", error.name === "NotAllowedError" || error.name === "PermissionDeniedError"
+        ? "Microphone permission was denied. Allow microphone access for this site in iPhone settings."
+        : "Couldn't open the microphone. Check that this site has microphone permission.");
     }
   };
 
-  if (SpeechRecognitionAPI) {
-    try {
-      recognition = new SpeechRecognitionAPI();
-      recognition.lang = "en-GB";
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.onstart = () => { listening = true; mic.textContent = "STOP"; };
-      recognition.onresult = event => {
-        const transcript = event.results?.[0]?.[0]?.transcript;
-        if (transcript) {
-          input.value = (input.value.trim() ? input.value.trim() + " " : "") + transcript;
-          input.focus();
-          resizeComposer();
-        }
-      };
-      recognition.onerror = event => {
-        listening = false;
-        mic.textContent = "MIC";
-        const status = document.getElementById("voiceStatus");
-        if (status) status.textContent = event.error === "not-allowed"
-          ? "Microphone access was denied. Allow microphone access for this site."
-          : "Speech recognition failed. Please try again.";
-      };
-      recognition.onend = () => { listening = false; mic.textContent = "MIC"; };
-    } catch {
-      recognition = null;
-    }
-  }
   toggle.addEventListener("click", () => {
     if (!("speechSynthesis" in window)) return;
     voiceOutputEnabled = !voiceOutputEnabled;
+    toggle.classList.toggle("is-enabled", voiceOutputEnabled);
     toggle.textContent = voiceOutputEnabled ? "VOICE ON" : "VOICE OFF";
     if (voiceOutputEnabled) {
-      // Unlock speech output directly inside the tap gesture for iOS Safari.
       const unlock = new SpeechSynthesisUtterance("Voice enabled.");
       unlock.lang = "en-GB";
       unlock.rate = 0.98;
@@ -423,19 +437,15 @@ function initialiseVoice() {
       window.speechSynthesis.cancel();
     }
   });
+
   mic.addEventListener("click", () => {
-    if (shutdownActive || viewingHistory) return;
+    if (shutdownActive || viewingHistory || !token || transcriptionPending) return;
     if (mediaRecorder?.state === "recording") {
       stopRecording();
       return;
     }
-    if (recognition) {
-      try {
-        if (listening) recognition.stop();
-        else recognition.start();
-      } catch {
-        startRecording();
-      }
+    if (recognition && typeof recognition.stop === "function" && mic.classList.contains("is-listening")) {
+      try { recognition.stop(); } catch {}
       return;
     }
     startRecording();
