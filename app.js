@@ -101,6 +101,8 @@ function renderSaved() {
     messagesEl.appendChild(item);
   }
   welcome.hidden = history.length > 0;
+  followOutput = true;
+  scrollToLatest();
 }
 
 async function signIn(password) {
