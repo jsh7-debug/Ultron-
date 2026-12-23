@@ -117,6 +117,31 @@ async function authorized(request, env) {
   return verifyToken(token, env.ULTRON_SESSION_SECRET, env.MEMORY);
 }
 
+async function updateIntelligenceMemory(env, { profileKey, summaryKey, latestMessage, conversationMessages }) {
+  const existingSummary = await env.MEMORY.get(summaryKey) || "";
+  const olderMessages = conversationMessages.slice(0, -12).slice(-28);
+  const prompt = {
+    existingSummary: String(existingSummary).slice(0, 1400),
+    olderConversation: olderMessages.map(message => ({ role: message.role, content: String(message.content || "").slice(0, 1200) })),
+    latestUserMessage: String(latestMessage).slice(0, 1200)
+  };
+  const result = await env.AI.run(MODEL, { messages: [
+    { role: "system", content: "You maintain N.E.P.T.U.N.E's private long-term context. Return valid JSON only with keys summary and facts. The summary must preserve useful project decisions, unfinished tasks, stable non-sensitive preferences and context needed to understand future follow-ups. Keep it under 1400 characters. Facts must contain only stable, explicitly stated, non-sensitive user preferences, interests, goals or project details. Never store health, mental health, medical, financial account, precise location, relationship/sexual, political, religious, identity, password, security, or other sensitive information. Do not infer facts. Use an empty facts object when nothing qualifies. Format: {\\"summary\\":\\"...\\",\\"facts\\":{\\"key\\":\\"value\\"}}." },
+    { role: "user", content: JSON.stringify(prompt) }
+  ], max_tokens: 320, temperature: 0.1 });
+  const raw = String(result?.response || "").trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+  const parsed = JSON.parse(raw);
+  if (typeof parsed.summary === "string" && parsed.summary.trim()) await env.MEMORY.put(summaryKey, parsed.summary.trim().slice(0, 1400));
+  const facts = parsed.facts && typeof parsed.facts === "object" && !Array.isArray(parsed.facts) ? parsed.facts : {};
+  const latestProfile = await env.MEMORY.get(profileKey, "json");
+  const mergedProfile = latestProfile && typeof latestProfile === "object" && !Array.isArray(latestProfile) ? latestProfile : {};
+  const blockedKey = /health|medical|diagnos|mental|financial|bank|account|address|location|relationship|sexual|politic|relig|password|secret|security|identity|ethnic|race|age|birthday|school|workplace/i;
+  for (const [key, value] of Object.entries(facts)) {
+    if (/^[a-zA-Z]{2,30}$/.test(key) && !blockedKey.test(key) && typeof value === "string" && value.trim().length <= 150) mergedProfile[key.toLowerCase()] = value.trim();
+  }
+  if (Object.keys(mergedProfile).length) await env.MEMORY.put(profileKey, JSON.stringify(mergedProfile));
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin");
@@ -255,11 +280,14 @@ export default {
         }
         const memoryKey = "chat:" + conversationId;
         const profileKey = "profile:owner";
-        const [savedProfile, savedMemory] = await Promise.all([
+        const summaryKey = "chatmemory:" + conversationId;
+        const [savedProfile, savedMemory, savedSummary] = await Promise.all([
           env.MEMORY.get(profileKey, "json"),
-          env.MEMORY.get(memoryKey, "json")
+          env.MEMORY.get(memoryKey, "json"),
+          env.MEMORY.get(summaryKey)
         ]);
         const previousMessages = Array.isArray(savedMemory) ? savedMemory : [];
+        const conversationSummary = typeof savedSummary === "string" ? savedSummary : "";
         const currentDate = new Date().toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "full", timeStyle: "short" });
         const updatedProfile = savedProfile && typeof savedProfile === "object" ? savedProfile : {};
         const normalisedMessage = body.message.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -281,7 +309,12 @@ RESPONSE RULES:
 - Answer the actual question first. Be clear, natural and specific; avoid generic filler, unnecessary introductions and repeating the question.
 - Use British English and UK conventions where relevant.
 - Match the amount of detail to the task: concise for simple questions, structured and thorough for complex ones. Use headings or steps when they genuinely help.
-- Use the conversation to understand references and follow-up messages. Do not make the user repeat information already provided.
+- Understand intent rather than matching exact command phrases. Interpret ordinary conversational wording, implied references and natural follow-ups using the full available context.
+- Maintain continuity: connect pronouns, short replies, corrections and references to the relevant earlier turn. Never treat a short follow-up as a brand-new topic when context makes its meaning clear.
+- For complex tasks, reason through requirements, constraints, dependencies and likely failure cases before answering. Present useful conclusions and key reasoning without exposing hidden chain-of-thought.
+- Separate facts from assumptions. Check calculations, dates, names and internal consistency; state uncertainty when evidence is incomplete.
+- Use the saved conversation summary and recent turns together. The summary is background context, not a substitute for the latest messages; newer corrections always take priority.
+- Use profile memory only when relevant. Do not force personal details into unrelated answers, and never infer sensitive traits.
 - If a request is ambiguous in a way that changes the answer, ask one focused clarification. Otherwise make a reasonable assumption and state it briefly when useful.
 - Be honest about uncertainty, limitations and what you have or have not done. Never invent facts, sources, actions, access or test results.
 - For current or changing information, say when your knowledge may be out of date and use available tools if connected and appropriate.
@@ -292,8 +325,11 @@ RESPONSE RULES:
 - Never claim to remember something unless it is present in this conversation or saved profile.
 
 USER PROFILE:
-${JSON.stringify(updatedProfile)}` },
-          ...(forgetHandled ? [] : previousMessages.slice(-20)),
+${JSON.stringify(updatedProfile)}
+
+LONG-TERM CONVERSATION CONTEXT (older messages; recent turns follow):
+${conversationSummary || "No summary saved yet."}` },
+          ...(forgetHandled ? [] : previousMessages.slice(-12)),
           { role: "user", content: body.message.trim() }
         ], max_tokens: 600, temperature: 0.65, top_p: 0.9, stream: true });
 
@@ -342,22 +378,12 @@ ${JSON.stringify(updatedProfile)}` },
                   }))
                 ]);
                 if (!forgetHandled && ctx && typeof ctx.waitUntil === "function") {
-                  ctx.waitUntil((async () => {
-                    try {
-                      const extraction = await env.AI.run(MODEL, { messages: [
-                        { role: "system", content: "Extract only useful, non-sensitive facts explicitly stated by the user in the latest message. Never infer or invent facts. Ignore sensitive details. Return only JSON: {\"facts\":{\"key\":\"value\"}}." },
-                        { role: "user", content: "Existing profile: " + JSON.stringify(updatedProfile) + "\nLatest message: " + body.message.trim() }
-                      ], max_tokens: 160 });
-                      const parsed = JSON.parse(extraction.response || "{}");
-                      const facts = parsed.facts && typeof parsed.facts === "object" && !Array.isArray(parsed.facts) ? parsed.facts : {};
-                      const latestProfile = await env.MEMORY.get(profileKey, "json");
-                      const mergedProfile = latestProfile && typeof latestProfile === "object" ? latestProfile : {};
-                      for (const [key, value] of Object.entries(facts)) {
-                        if (/^[a-zA-Z]{2,30}$/.test(key) && typeof value === "string" && value.length <= 150) mergedProfile[key.toLowerCase()] = value.trim();
-                      }
-                      await env.MEMORY.put(profileKey, JSON.stringify(mergedProfile));
-                    } catch {}
-                  })());
+                  ctx.waitUntil(updateIntelligenceMemory(env, {
+                    profileKey,
+                    summaryKey,
+                    latestMessage: body.message.trim(),
+                    conversationMessages: updatedMemory
+                  }).catch(() => {}));
                 }
                 controller.close();
               } catch (error) {
@@ -388,23 +414,13 @@ ${JSON.stringify(updatedProfile)}` },
           env.MEMORY.put("chatmeta:" + conversationId, JSON.stringify({ updatedAt: new Date().toISOString(), title: (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72) }))
         ]);
         if (!forgetHandled && ctx && typeof ctx.waitUntil === "function") {
-          ctx.waitUntil((async () => {
-            try {
-              const extraction = await env.AI.run(MODEL, { messages: [
-                { role: "system", content: "Extract only useful, non-sensitive facts explicitly stated by the user in the latest message. Never infer or invent facts. Ignore sensitive details. Return only JSON: {\"facts\":{\"key\":\"value\"}}." },
-                { role: "user", content: "Existing profile: " + JSON.stringify(updatedProfile) + "\nLatest message: " + body.message.trim() }
-              ], max_tokens: 160 });
-              const parsed = JSON.parse(extraction.response || "{}");
-              const facts = parsed.facts && typeof parsed.facts === "object" && !Array.isArray(parsed.facts) ? parsed.facts : {};
-              const latestProfile = await env.MEMORY.get(profileKey, "json");
-              const mergedProfile = latestProfile && typeof latestProfile === "object" ? latestProfile : {};
-              for (const [key, value] of Object.entries(facts)) {
-                if (/^[a-zA-Z]{2,30}$/.test(key) && typeof value === "string" && value.length <= 150) mergedProfile[key.toLowerCase()] = value.trim();
-              }
-              await env.MEMORY.put(profileKey, JSON.stringify(mergedProfile));
-            } catch {}
-          })());
-        }
+                  ctx.waitUntil(updateIntelligenceMemory(env, {
+                    profileKey,
+                    summaryKey,
+                    latestMessage: body.message.trim(),
+                    conversationMessages: updatedMemory
+                  }).catch(() => {}));
+                }
         return respond({ reply });
       } catch (error) {
         if (error.message === "Request body is too large.") return respond({ error: error.message }, 413);
