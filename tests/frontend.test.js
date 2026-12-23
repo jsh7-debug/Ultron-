@@ -63,3 +63,11 @@ test("voice mode ends each turn after three seconds of detected silence and resu
   assert.ok(app.includes("Math.max(0.035, noiseFloor * 3.2)"));
   assert.doesNotMatch(app, /remaining.*seconds of silence/);
 });
+
+
+test("J.A.R.V.I.S. branding and cyan theme are present", () => {
+  assert.match(html, /J\\.A\\.R\\.V\\.I\\.S\\./);
+  assert.match(html, /Just A Rather Very Intelligent System/);
+  assert.match(css, /--accent:#00dff5/);
+  assert.match(css, /--accent-strong:#009bb5/);
+});
