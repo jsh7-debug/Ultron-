@@ -1,5 +1,6 @@
 const STORAGE_KEY = "ultron_chat_v1";
 const TOKEN_KEY = "ultron_session";
+const CONVERSATION_KEY = "neptune_active_conversation";
 const API_URL = "https://ultron-api-jsh7.jackshere2010.workers.dev";
 
 const messagesEl = document.getElementById("messages");
@@ -23,6 +24,7 @@ let historyCursor = null;
 let historyLoading = false;
 let followOutput = true;
 let token = sessionStorage.getItem(TOKEN_KEY);
+let activeConversationId = sessionStorage.getItem(CONVERSATION_KEY) || null;
 
 function setSignedIn(value) {
   appShell.classList.toggle("signed-out", !value);
@@ -45,7 +47,7 @@ function setSignedIn(value) {
 }
 
 function chatStorageKey() {
-  return token ? STORAGE_KEY + "_" + token.split(".")[0] : null;
+  return activeConversationId ? STORAGE_KEY + "_" + activeConversationId : null;
 }
 
 function isNearBottom() {
@@ -116,6 +118,8 @@ async function signIn(password) {
   token = data.token;
   sessionStorage.setItem(TOKEN_KEY, token);
   history = [];
+  activeConversationId = crypto.randomUUID();
+  sessionStorage.setItem(CONVERSATION_KEY, activeConversationId);
   messagesEl.replaceChildren();
   welcome.hidden = false;
   setSignedIn(true);
@@ -135,6 +139,10 @@ async function validateSession() {
       headers: { Authorization: "Bearer " + token }
     });
     if (!response.ok) throw new Error("Session expired");
+    if (!activeConversationId) {
+      activeConversationId = crypto.randomUUID();
+      sessionStorage.setItem(CONVERSATION_KEY, activeConversationId);
+    }
     setSignedIn(true);
     renderSaved();
     loadHistory();
@@ -324,14 +332,16 @@ async function sendToNeptune(message, onText) {
     cache: "no-store",
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-    body: JSON.stringify({ message })
+    body: JSON.stringify({ message, conversationId: activeConversationId })
   });
   if (!response.ok) {
     let messageText = "AI connection failed.";
     try { messageText = (await response.json()).error || messageText; } catch {}
     if (response.status === 401) {
       token = null;
+      activeConversationId = null;
       sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(CONVERSATION_KEY);
       setSignedIn(false);
     }
     throw new Error(messageText);
@@ -478,11 +488,15 @@ document.getElementById("shutdownBtn").addEventListener("click", async () => {
 
 document.getElementById("newChatBtn").addEventListener("click", () => {
   viewingHistory = false;
+  activeConversationId = crypto.randomUUID();
+  sessionStorage.setItem(CONVERSATION_KEY, activeConversationId);
+  history = [];
+  messagesEl.replaceChildren();
+  welcome.hidden = false;
   document.getElementById("historySelect").value = "";
   document.getElementById("newChatBtn").hidden = true;
   input.disabled = shutdownActive;
   document.getElementById("sendBtn").disabled = shutdownActive;
-  renderSaved();
   followOutput = true;
   scrollToLatest();
   input.focus();
@@ -518,6 +532,8 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   if (recognition && listening) recognition.stop();
   sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(CONVERSATION_KEY);
+  activeConversationId = null;
   history = [];
   messagesEl.replaceChildren();
   welcome.hidden = false;
