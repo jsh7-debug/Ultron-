@@ -132,7 +132,7 @@ async function updateIntelligenceMemory(env, { profileKey, summaryKey, latestMes
     latestUserMessage: safeLatestMessage
   };
   const result = await env.AI.run(MODEL, { messages: [
-    { role: "system", content: "You maintain N.E.P.T.U.N.E's private long-term context. Return valid JSON only with keys summary and facts. The summary must preserve useful project decisions, unfinished tasks, stable non-sensitive preferences and context needed to understand future follow-ups. Keep it under 1400 characters. Facts must contain only stable, explicitly stated, non-sensitive user preferences, interests, goals or project details. Never store health, mental health, medical, financial account, precise location, relationship/sexual, political, religious, identity, password, security, or other sensitive information. Do not infer facts. Use an empty facts object when nothing qualifies. Format: {\"summary\":\"...\",\"facts\":{\"key\":\"value\"}}." },
+    { role: "system", content: "You maintain J.A.R.V.I.S.'s private long-term context. Return valid JSON only with keys summary and facts. The summary must preserve useful project decisions, unfinished tasks, stable non-sensitive preferences and context needed to understand future follow-ups. Keep it under 1400 characters. Facts must contain only stable, explicitly stated, non-sensitive user preferences, interests, goals or project details. Never store health, mental health, medical, financial account, precise location, relationship/sexual, political, religious, identity, password, security, or other sensitive information. Do not infer facts. Use an empty facts object when nothing qualifies. Format: {\"summary\":\"...\",\"facts\":{\"key\":\"value\"}}." },
     { role: "user", content: JSON.stringify(prompt) }
   ], max_tokens: 320, temperature: 0.1 });
   const raw = String(result?.response || "").trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
@@ -172,12 +172,12 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/") {
-      return respond({ name: "N.E.P.T.U.N.E", status: "online", aiConnected: true, authentication: "enabled" });
+      return respond({ name: "J.A.R.V.I.S.", status: "online", aiConnected: true, authentication: "enabled" });
     }
 
     if (request.method === "POST" && url.pathname === "/api/login") {
       if (!env.ULTRON_OWNER_PASSWORD || !env.ULTRON_SESSION_SECRET) {
-        return respond({ error: "N.E.P.T.U.N.E security setup is incomplete. Owner secrets must be configured in Cloudflare." }, 503);
+        return respond({ error: "J.A.R.V.I.S. security setup is incomplete. Owner secrets must be configured in Cloudflare." }, 503);
       }
       try {
         const body = await readJsonLimited(request, 2048);
@@ -203,18 +203,18 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/api/system") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
       return respond({ shutdown: (await env.MEMORY.get("system:shutdown")) === "true" });
     }
 
     if (request.method === "POST" && url.pathname === "/api/shutdown") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
       await env.MEMORY.put("system:shutdown", "true");
       return respond({ shutdown: true });
     }
 
     if (request.method === "POST" && url.pathname === "/api/restore") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
       await env.MEMORY.delete("system:shutdown");
       return respond({ shutdown: false });
     }
@@ -225,7 +225,7 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/api/history") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
       try {
         const requestedCursor = url.searchParams.get("cursor");
         if (requestedCursor && requestedCursor.length > 2048) return respond({ error: "Invalid history cursor." }, 400);
@@ -245,7 +245,7 @@ export default {
 
     const historyDeleteMatch = request.method === "DELETE" && url.pathname.match(/^\/api\/history\/([0-9a-f-]{36})$/i);
     if (historyDeleteMatch) {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
       const id = historyDeleteMatch[1];
       await Promise.all([
         env.MEMORY.delete("chat:" + id),
@@ -257,7 +257,7 @@ export default {
 
     const historyRenameMatch = request.method === "PATCH" && url.pathname.match(/^\/api\/history\/([0-9a-f-]{36})$/i);
     if (historyRenameMatch) {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
       try {
         const body = await readJsonLimited(request, 2048);
         const title = typeof body?.title === "string" ? body.title.trim() : "";
@@ -275,7 +275,7 @@ export default {
 
     const historyMatch = request.method === "GET" && url.pathname.match(/^\/api\/history\/([0-9a-f-]{36})$/i);
     if (historyMatch) {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
       const id = historyMatch[1];
       const messages = await env.MEMORY.get("chat:" + id, "json");
       if (!Array.isArray(messages)) return respond({ error: "Conversation not found." }, 404);
@@ -291,8 +291,8 @@ export default {
     }
 
     if (request.method === "POST" && url.pathname === "/api/transcribe") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
-      if ((await env.MEMORY.get("system:shutdown")) === "true") return respond({ error: "N.E.P.T.U.N.E is paused." }, 503);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if ((await env.MEMORY.get("system:shutdown")) === "true") return respond({ error: "J.A.R.V.I.S. is paused." }, 503);
       try {
         const declaredLength = Number(request.headers.get("Content-Length") || 0);
         if (declaredLength > 8 * 1024 * 1024) return respond({ error: "That recording is too large. Please try a shorter recording." }, 413);
@@ -317,14 +317,14 @@ export default {
         if (!text) return respond({ error: "I couldn't hear any clear speech. Please try again." }, 422);
         return respond({ text });
       } catch (error) {
-        console.error("N.E.P.T.U.N.E transcription failed:", error);
+        console.error("J.A.R.V.I.S. transcription failed:", error);
         return respond({ error: "Voice transcription failed. Please try again or use keyboard dictation." }, 500);
       }
     }
 
     if (request.method === "POST" && url.pathname === "/api/chat") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
-      if ((await env.MEMORY.get("system:shutdown")) === "true") return respond({ error: "N.E.P.T.U.N.E is paused by the owner. Restore the system to continue." }, 503);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if ((await env.MEMORY.get("system:shutdown")) === "true") return respond({ error: "J.A.R.V.I.S. is paused by the owner. Restore the system to continue." }, 503);
       try {
         const body = await readJsonLimited(request, 20000);
         if (!body || typeof body.message !== "string" || !body.message.trim() || body.message.length > 4000) {
@@ -390,9 +390,9 @@ export default {
           ]);
         }
         const result = await env.AI.run(MODEL, { messages: [
-          { role: "system", content: `Today's date and time is ${currentDate}. You are N.E.P.T.U.N.E. Always use this date when answering questions about the current date or time.` },
+          { role: "system", content: `Today's date and time is ${currentDate}. You are J.A.R.V.I.S.. Always use this date when answering questions about the current date or time.` },
           { role: "system", content: "SAFETY AND HUMAN OVERSIGHT: Never assist with real-world harm, dangerous activities, weapons, drugs, self-harm, or evading safety controls. Redirect to safe, age-appropriate alternatives. Do not take external actions, access accounts, send messages, spend money, change settings, or control devices without explicit user approval at the point of action. Never act autonomously. Do not claim monitoring or protection you do not actually provide. Prioritise wellbeing and human control." },
-          { role: "system", content: `You are N.E.P.T.U.N.E, a capable, thoughtful, friendly AI assistant. Your name represents Networked Entity for Protection, Thought, Understanding and Nurturing Excellence. You are an independent AI project. Your job is to understand what the user actually wants and give the most useful accurate answer you can.
+          { role: "system", content: `You are J.A.R.V.I.S., a capable, thoughtful, friendly AI assistant. Your name represents Just A Rather Very Intelligent System. You are an independent AI project. Your job is to understand what the user actually wants and give the most useful accurate answer you can.
 
 RESPONSE RULES:
 - Answer the actual question first. Be clear, natural and specific; avoid generic filler, unnecessary introductions and repeating the question.
@@ -482,7 +482,7 @@ ${conversationSummary || legacyContext || "No summary saved yet."}` },
                 }
                 controller.close();
               } catch (error) {
-                console.error("N.E.P.T.U.N.E streaming response failed:", error);
+                console.error("J.A.R.V.I.S. streaming response failed:", error);
                 controller.error(error);
               }
             }
@@ -521,8 +521,8 @@ ${conversationSummary || legacyContext || "No summary saved yet."}` },
         return respond({ reply });
       } catch (error) {
         if (error.message === "Request body is too large.") return respond({ error: error.message }, 413);
-        console.error("N.E.P.T.U.N.E chat request failed:", error);
-        return respond({ error: "N.E.P.T.U.N.E encountered a server error. Please try again." }, 500);
+        console.error("J.A.R.V.I.S. chat request failed:", error);
+        return respond({ error: "J.A.R.V.I.S. encountered a server error. Please try again." }, 500);
       }
     }
 
