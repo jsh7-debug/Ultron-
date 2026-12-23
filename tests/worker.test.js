@@ -335,3 +335,32 @@ test("conversation rename rejects empty and oversized titles", async () => {
   }), env);
   assert.equal(oversized.status, 400);
 });
+
+
+test("long-term memory refresh continues after the stored message window rolls over", async () => {
+  const token = await signIn();
+  const id = crypto.randomUUID();
+  await env.MEMORY.put("chat:" + id, JSON.stringify(Array.from({ length: 40 }, (_, index) => ({
+    role: index % 2 ? "assistant" : "user",
+    content: "Older project discussion " + index
+  }))));
+  await env.MEMORY.put("chatmeta:" + id, JSON.stringify({ messageCount: 40, updatedAt: new Date().toISOString() }));
+  env.AI.run = async (_model, options) => {
+    if (options.messages?.[0]?.content?.includes("private long-term context")) {
+      return { response: JSON.stringify({ summary: "Rolling summary refreshed.", facts: {} }) };
+    }
+    return { response: "Continuing the conversation." };
+  };
+  const pending = [];
+  const ctx = { waitUntil(promise) { pending.push(promise); } };
+  const response = await worker.fetch(request("/api/chat", {
+    method: "POST", token,
+    body: { message: "Continue.", conversationId: id }
+  }), env, ctx);
+  assert.equal(response.status, 200);
+  assert.equal(pending.length, 1);
+  await Promise.all(pending);
+  assert.equal(await env.MEMORY.get("chatmemory:" + id), "Rolling summary refreshed.");
+  const meta = await env.MEMORY.get("chatmeta:" + id, "json");
+  assert.equal(meta.messageCount, 42);
+});
