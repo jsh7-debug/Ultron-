@@ -181,15 +181,15 @@ test("CORS preflight permits clearing a conversation", async () => {
 test("chat requests include saved long-term conversation context", async () => {
   const token = await signIn();
   const id = crypto.randomUUID();
-  await env.MEMORY.put("memory:owner", "The owner is building J.A.R.V.I.S. and chose a navy interface.");
+  await env.MEMORY.put("memory:owner", "The owner is building J.A.R.V.I.S. and chose a cyan interface.");
   await env.MEMORY.put("chat:" + id, JSON.stringify([
-    { role: "user", content: "We chose navy." },
-    { role: "assistant", content: "Yes, the interface is navy." }
+    { role: "user", content: "We chose cyan." },
+    { role: "assistant", content: "Yes, the interface is cyan." }
   ]));
   let captured;
   env.AI.run = async (_model, options) => {
     captured = options.messages;
-    return { response: "The navy interface." };
+    return { response: "The cyan interface." };
   };
   const response = await worker.fetch(request("/api/chat", {
     method: "POST", token, body: { message: "What colour did we choose?", conversationId: id }
@@ -392,8 +392,8 @@ test("a new conversation receives context from earlier saved conversations", asy
   await env.MEMORY.put("chat:" + previousId, JSON.stringify([
     { role: "user", content: "My long-term project is J.A.R.V.I.S." },
     { role: "assistant", content: "Yes, we are developing J.A.R.V.I.S." },
-    { role: "user", content: "I want it to use a navy blue interface." },
-    { role: "assistant", content: "The interface will stay navy blue." }
+    { role: "user", content: "I want it to use a cyan blue interface." },
+    { role: "assistant", content: "The interface will stay cyan blue." }
   ]));
   await env.MEMORY.put("chatmeta:" + previousId, JSON.stringify({ updatedAt: new Date().toISOString() }));
   let captured;
