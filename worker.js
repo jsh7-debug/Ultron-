@@ -166,8 +166,8 @@ export default {
         }
         await env.MEMORY.delete(key);
         return respond({ token: await issueToken(env.ULTRON_SESSION_SECRET, env.MEMORY), expiresIn: SESSION_SECONDS });
-      } catch {
-        return respond({ error: "Unable to sign in." }, 400);
+      } catch (error) {
+        return respond({ error: error.message === "Request body is too large." ? error.message : "Unable to sign in." }, error.message === "Request body is too large." ? 413 : 400);
       }
     }
 
@@ -407,6 +407,7 @@ ${JSON.stringify(updatedProfile)}` },
         }
         return respond({ reply });
       } catch (error) {
+        if (error.message === "Request body is too large.") return respond({ error: error.message }, 413);
         console.error("N.E.P.T.U.N.E chat request failed:", error);
         return respond({ error: "N.E.P.T.U.N.E encountered a server error. Please try again." }, 500);
       }
