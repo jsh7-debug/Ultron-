@@ -42,7 +42,7 @@ test("voice controls and quick prompts remain available", () => {
 test("voice button uses waveform icon and recorder-first input", () => {
   assert.match(html, /class="wave-icon"/);
   assert.match(html, /id="voiceBtn"/);
-  assert.match(app, /aria-label", state === "listening" \\? "Listening to you" : state === "processing" \\? "Processing voice message" : "Start voice conversation"/);
+  assert.ok(app.includes('mic.setAttribute("aria-label", state === "listening" ? "Listening to you" : state === "processing" ? "Processing voice message" : "Start voice conversation");'));
   assert.match(app, /getUserMedia/);
   assert.match(app, /mediaRecorder\.start\(250\)/);
   assert.match(app, /Transcribing your recording/);
