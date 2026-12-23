@@ -173,3 +173,54 @@ test("CORS preflight permits clearing a conversation", async () => {
   assert.equal(response.status, 200);
   assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /DELETE/);
 });
+
+
+test("chat requests include saved long-term conversation context", async () => {
+  const token = await signIn();
+  const id = crypto.randomUUID();
+  await env.MEMORY.put("chatmemory:" + id, "The owner is building N.E.P.T.U.N.E and chose a navy interface.");
+  await env.MEMORY.put("chat:" + id, JSON.stringify([
+    { role: "user", content: "We chose navy." },
+    { role: "assistant", content: "Yes, the interface is navy." }
+  ]));
+  let captured;
+  env.AI.run = async (_model, options) => {
+    captured = options.messages;
+    return { response: "The navy interface." };
+  };
+  const response = await worker.fetch(request("/api/chat", {
+    method: "POST", token, body: { message: "What colour did we choose?", conversationId: id }
+  }), env);
+  assert.equal(response.status, 200);
+  assert.ok(captured.some(message => message.role === "system" && message.content.includes("The owner is building N.E.P.T.U.N.E")));
+  assert.ok(captured.some(message => message.role === "user" && message.content === "What colour did we choose?"));
+});
+
+test("background intelligence memory saves summaries and filters sensitive profile facts", async () => {
+  const token = await signIn();
+  const id = crypto.randomUUID();
+  await env.MEMORY.put("chat:" + id, JSON.stringify(Array.from({ length: 12 }, (_, index) => ({
+    role: index % 2 ? "assistant" : "user",
+    content: index % 2 ? "We agreed to keep the project free." : "N.E.P.T.U.N.E must remain free."
+  }))));
+  env.AI.run = async (_model, options) => {
+    if (String(options.messages?.[0]?.content || "").includes("private long-term context")) {
+      return { response: JSON.stringify({
+        summary: "The owner wants N.E.P.T.U.N.E to remain free and is building it in stages.",
+        facts: { interests: "AI development", medical: "Sensitive detail" }
+      }) };
+    }
+    return { response: "Stage 2 context reply." };
+  };
+  const pending = [];
+  const ctx = { waitUntil(promise) { pending.push(promise); } };
+  const response = await worker.fetch(request("/api/chat", {
+    method: "POST", token, body: { message: "Continue the project.", conversationId: id }
+  }), env, ctx);
+  assert.equal(response.status, 200);
+  await Promise.all(pending);
+  assert.match(await env.MEMORY.get("chatmemory:" + id), /remain free/);
+  const profile = await env.MEMORY.get("profile:owner", "json");
+  assert.equal(profile.interests, "AI development");
+  assert.equal(profile.medical, undefined);
+});
