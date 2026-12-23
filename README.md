@@ -90,3 +90,49 @@ npm test
 GitHub Actions runs the regression suite on pushes and pull requests. Tests cover authentication, session revocation, login throttling, request-size limits, independent conversation IDs, history listing/reading/deletion, CORS preflight and core frontend regressions.
 
 A passing automated suite does not replace a real-device check. Before Stage 1 is signed off, verify the deployed site on iPhone Safari and desktop browsers, including login, fresh chat, history, clear, logout, pause/restore, streaming, and available voice input/output. Browser speech recognition is not consistently available in iOS Safari; the interface must explain this and allow keyboard dictation as a fallback.
+
+
+## Delivery update — 23 December 2026
+
+The current implementation adds the following roadmap work:
+
+### Stage 1 — Reliability and Speed
+- Retain the existing automated reliability checks and add a dedicated Node.js 22 regression workflow.
+- Keep chat output streaming without artificial character-by-character delays.
+- Keep browser speech output queued as complete phrases while the reply is arriving.
+- Add regression coverage for authentication, session revocation, request limits, history, pause/restore, CORS and the frontend.
+
+### Stage 2 — Intelligence
+- Use a bounded rolling conversation history together with a long-term summary and the saved owner profile.
+- Exclude sensitive-topic messages from long-term memory prompts and filter profile facts to a small allow-list.
+- Refresh summaries periodically rather than making an extra AI request after every message.
+- Persist a total message count so summary refreshes continue after the stored 40-message window rolls over.
+- Delete a conversation's summary when the conversation is deleted.
+
+### Stage 3 — Chat and Conversation Management
+- Rename conversations with server-side title validation.
+- Delete a selected conversation, including its saved long-term summary.
+- Export the visible conversation as a plain-text file.
+- Keep new-chat, history browsing and current-conversation clearing separate.
+
+### Stage 4 — Additional Capabilities and Tools
+- Add quick actions for planning, summarising, simplifying explanations and brainstorming.
+- Add copy-latest-reply and export-conversation tools.
+- External account integrations and consequential actions remain intentionally unconnected until the owner chooses a provider and grants permissions. No paid integration has been added.
+
+### Stage 5 — Interface and Personalisation
+- Add persistent message text-size choices (14, 16 and 18 px).
+- Add a persistent compact conversation layout.
+- Keep the existing navy identity and mobile-first layout.
+
+### Improvement Stage
+- Reduce unnecessary background AI work while preserving periodic memory updates.
+- Keep the voice experience browser-aware and provide a keyboard-dictation fallback where speech recognition is unavailable.
+- Add regression tests for long conversations, sensitive memory filtering and conversation lifecycle operations.
+
+### Side workstreams and boundaries
+- **Security and privacy:** automated tests cover authentication, throttling, session revocation, CORS, request-size limits, deletion and memory filtering. A full independent security audit has not been performed.
+- **Voice-first / speaker verification:** the existing browser voice input/output remains available where supported. Speaker verification, anti-spoofing and hands-free wake-word operation are not implemented; they need a separate privacy and security design and should not replace password authentication.
+- **External integrations:** none are connected. This keeps the project free and avoids granting access to external accounts without a deliberate choice.
+
+See [TESTING.md](./TESTING.md) for the owner acceptance checklist. Automated tests do not replace testing on the actual iPhone and browser.
