@@ -257,6 +257,7 @@ function speakReply(text) {
 function createStreamingSpeaker() {
   let pending = "";
   let started = false;
+  let completion = null;
   const synth = window.speechSynthesis;
   if (!voiceOutputEnabled || !synth || typeof SpeechSynthesisUtterance !== "function") {
     return { push() {}, finish() {} };
@@ -265,7 +266,9 @@ function createStreamingSpeaker() {
   const enqueue = phrase => {
     const clean = phrase.trim();
     if (!clean) return;
-    synth.speak(createNeptuneUtterance(clean));
+    const utterance = createNeptuneUtterance(clean);
+    if (completion) utterance.onend = completion;
+    synth.speak(utterance);
     started = true;
     if (synth.paused) synth.resume();
   };
@@ -289,8 +292,10 @@ function createStreamingSpeaker() {
         }
       }
     },
-    finish() {
+    finish(onDone) {
+      completion = onDone || null;
       enqueue(pending);
+      if (!pending.trim() && completion) completion();
       pending = "";
       if (started && synth.paused) synth.resume();
     }
@@ -307,6 +312,8 @@ function initialiseVoice() {
   let recordedChunks = [];
   let recordingTimer = null;
   let transcriptionPending = false;
+  let voiceConversationActive = false;
+  window.neptuneContinueVoice = () => { if (voiceConversationActive && !busy) startRecording(); };
 
   const setVoiceState = (state, message = "") => {
     mic.classList.toggle("is-listening", state === "listening");
@@ -347,10 +354,15 @@ function initialiseVoice() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Voice transcription failed.");
-      input.value = (input.value.trim() ? input.value.trim() + " " : "") + data.text;
-      input.focus();
-      resizeComposer();
-      setVoiceState("idle", "Voice added. Press send when you're ready.");
+      if (voiceConversationActive) {
+        input.value = data.text;
+        form.requestSubmit();
+      } else {
+        input.value = (input.value.trim() ? input.value.trim() + " " : "") + data.text;
+        input.focus();
+        resizeComposer();
+        setVoiceState("idle", "Voice added. Press send when you're ready.");
+      }
     } catch (error) {
       setVoiceState("idle", error.message || "Voice transcription failed.");
     }
@@ -439,7 +451,18 @@ function initialiseVoice() {
   });
 
   mic.addEventListener("click", () => {
-    if (shutdownActive || viewingHistory || !token || transcriptionPending) return;
+    if (shutdownActive || viewingHistory || !token || transcriptionPending || busy) return;
+    if (voiceConversationActive) {
+      voiceConversationActive = false;
+      if (mediaRecorder?.state === "recording") stopRecording();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      setVoiceState("idle", "Voice conversation stopped.");
+      return;
+    }
+    voiceConversationActive = true;
+    voiceOutputEnabled = true;
+    toggle.classList.add("is-enabled");
+    toggle.textContent = "VOICE ON";
     if (mediaRecorder?.state === "recording") {
       stopRecording();
       return;
@@ -652,7 +675,7 @@ form.addEventListener("submit", async event => {
       try { const key = chatStorageKey(); if (key) localStorage.setItem(key, JSON.stringify(history.slice(-80))); } catch {}
       welcome.hidden = history.length > 0;
     }
-    streamingSpeaker.finish();
+    streamingSpeaker.finish(() => { if (window.neptuneContinueVoice) window.neptuneContinueVoice(); });
     loadHistory();
   } catch (error) {
     thinking.remove();
