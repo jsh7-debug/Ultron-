@@ -35,6 +35,7 @@ function setSignedIn(value) {
   input.disabled = !value;
   document.getElementById("sendBtn").disabled = !value;
   if (!value) {
+    if (typeof window.jarvisStopVoice === "function") window.jarvisStopVoice("Signed out.");
     document.getElementById("newChatBtn").hidden = true;
     document.getElementById("shutdownBtn").hidden = true;
     document.getElementById("shutdownNotice").hidden = true;
@@ -327,6 +328,22 @@ function initialiseVoice() {
   const SILENCE_END_MS = 3000;
   const MAX_RECORDING_MS = 60000;
 
+  window.jarvisStopVoice = (message = "Voice conversation stopped.") => {
+    voiceConversationActive = false;
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      mediaRecorder.onstop = () => { recordedChunks = []; stopTracks(); };
+      try { mediaRecorder.stop(); } catch { stopTracks(); }
+    } else {
+      stopTracks();
+    }
+    recordedChunks = [];
+    voiceOutputEnabled = false;
+    toggle.classList.remove("is-enabled");
+    toggle.textContent = "VOICE OFF";
+    window.speechSynthesis?.cancel();
+    setVoiceState("idle", message);
+  };
+
   window.neptuneContinueVoice = () => {
     if (!voiceConversationActive) return;
     if (busy) {
@@ -587,6 +604,7 @@ async function openHistory(id) {
     if (!response.ok) throw new Error(data.error || "Unable to open conversation.");
     viewingHistory = true;
     viewingConversationId = id;
+    setSignedIn(true);
     messagesEl.replaceChildren();
     for (const msg of data.messages || []) {
       if (!msg || !["user", "assistant"].includes(msg.role) || typeof msg.content !== "string") continue;
@@ -784,6 +802,7 @@ document.getElementById("shutdownBtn").addEventListener("click", async () => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to change system state.");
     shutdownActive = data.shutdown === true;
+    if (shutdownActive && typeof window.jarvisStopVoice === "function") window.jarvisStopVoice("J.A.R.V.I.S. is paused.");
     button.textContent = shutdownActive ? "RESTORE J.A.R.V.I.S." : "SHUT DOWN";
     document.getElementById("shutdownNotice").hidden = !shutdownActive;
     input.disabled = shutdownActive || viewingHistory;
@@ -798,6 +817,7 @@ document.getElementById("newChatBtn").addEventListener("click", () => {
   if (busy) return;
   viewingHistory = false;
   viewingConversationId = null;
+  setSignedIn(true);
   activeConversationId = crypto.randomUUID();
   sessionStorage.setItem(CONVERSATION_KEY, activeConversationId);
   history = [];
@@ -938,7 +958,7 @@ document.getElementById("exportChatBtn").addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "neptune-conversation-" + new Date().toISOString().slice(0, 10) + ".txt";
+  link.download = "jarvis-conversation-" + new Date().toISOString().slice(0, 10) + ".txt";
   document.body.appendChild(link);
   link.click();
   link.remove();
