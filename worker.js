@@ -216,8 +216,10 @@ export default {
         if (!sessionId) return respond({ error: "Invalid session." }, 401);
         const memoryKey = "chat:" + sessionId;
         const profileKey = "profile:owner";
-        const savedProfile = await env.MEMORY.get(profileKey, "json");
-        const savedMemory = await env.MEMORY.get(memoryKey, "json");
+        const [savedProfile, savedMemory] = await Promise.all([
+          env.MEMORY.get(profileKey, "json"),
+          env.MEMORY.get(memoryKey, "json")
+        ]);
         const previousMessages = Array.isArray(savedMemory) ? savedMemory : [];
         const currentDate = new Date().toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "full", timeStyle: "short" });
         const updatedProfile = savedProfile && typeof savedProfile === "object" ? savedProfile : {};
