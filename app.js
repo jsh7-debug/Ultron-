@@ -452,17 +452,22 @@ function initialiseVoice() {
       window.speechSynthesis.speak(unlock);
       window.speechSynthesis.resume();
     } else {
+      voiceConversationActive = false;
+      if (recordingTimer) clearTimeout(recordingTimer);
+      if (mediaRecorder?.state === "recording") mediaRecorder.stop();
+      if (recognition?.stop) { try { recognition.stop(); } catch {} }
       window.speechSynthesis.cancel();
+      setVoiceState("idle", "Voice conversation stopped.");
     }
   });
 
   mic.addEventListener("click", () => {
     if (shutdownActive || viewingHistory || !token || transcriptionPending || busy) return;
     if (voiceConversationActive) {
-      voiceConversationActive = false;
-      if (mediaRecorder?.state === "recording") stopRecording();
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      setVoiceState("idle", "Voice conversation stopped.");
+      if (mediaRecorder?.state === "recording") {
+        stopRecording();
+        setVoiceState("processing", "Finishing your message…");
+      }
       return;
     }
     voiceConversationActive = true;
