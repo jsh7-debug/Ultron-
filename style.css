@@ -51,7 +51,7 @@ button:disabled { cursor:not-allowed; opacity:.42; }
   background:#0a222c;color:#b6dce2;
 }
 .text-button { padding:0 11px;font-size:9px;font-weight:700;letter-spacing:.065em; }
-.text-button:hover,.icon-button:hover,.history-select:hover { background:#123a47;border-color:#36547a;color:#fff; }
+.text-button:hover,.icon-button:hover,.history-select:hover { background:#123a47;border-color:#00a9c2;color:#fff; }
 .text-button.is-enabled { background:#07566a;border-color:#00a9c2;color:#e0fbff; }
 .icon-button { width:38px;padding:0;font-size:19px; }
 .history-select { max-width:145px;min-width:96px;padding:0 9px;font-size:10px; }
@@ -72,12 +72,12 @@ button:disabled { cursor:not-allowed; opacity:.42; }
 .login-form input:focus { border-color:#00c5dc;box-shadow:0 0 0 3px #009bb522; }
 .login-form button {
   border:1px solid #00bfd8;border-radius:13px;padding:14px;
-  background:linear-gradient(135deg,#087f98,#07566a);color:#f4f8ff;font-weight:750;letter-spacing:.045em;
+  background:linear-gradient(135deg,#087f98,#07566a);color:#effeff;font-weight:750;letter-spacing:.045em;
 }
 .login-error { min-height:18px;color:#e2a8aa;font-size:12px;margin:2px 0; }
 .quick-actions { display:flex;flex-wrap:wrap;gap:8px;margin-top:20px; }
 .suggestion {
-  background:#0b2731;border:1px solid var(--line);border-radius:999px;color:#d9e5f5;
+  background:#0b2731;border:1px solid var(--line);border-radius:999px;color:#d9f8fb;
   padding:10px 14px;font-size:12px;
 }
 .suggestion:hover { border-color:#00a9c2;background:#103640; }
@@ -116,9 +116,9 @@ button:disabled { cursor:not-allowed; opacity:.42; }
   flex:0 0 43px;height:43px;display:grid;place-items:center;border:0;border-radius:14px;
   color:#fff;background:linear-gradient(145deg,#087f98,#07566a);font-size:23px;font-weight:700;
 }
-.composer button:hover:not(:disabled) { background:linear-gradient(145deg,#4779b7,#315b91); }
+.composer button:hover:not(:disabled) { background:linear-gradient(145deg,#00b9d0,#008ca5); }
 .composer .voice-button {
-  flex-basis:43px;background:#142742;border:1px solid #176075;color:#c8f6fb;
+  flex-basis:43px;background:#0b303b;border:1px solid #176075;color:#c8f6fb;
 }
 .wave-icon { width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
 .voice-button.is-listening { color:#fff;background:#087f98;border-color:#00eaff;box-shadow:0 0 0 4px #009bb52b,0 0 22px #009bb555; }
