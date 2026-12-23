@@ -21,6 +21,7 @@ let recognition = null;
 let listening = false;
 let historyCursor = null;
 let historyLoading = false;
+let followOutput = true;
 let token = sessionStorage.getItem(TOKEN_KEY);
 
 function setSignedIn(value) {
@@ -46,6 +47,18 @@ function chatStorageKey() {
   return token ? STORAGE_KEY + "_" + token.split(".")[0] : null;
 }
 
+function isNearBottom() {
+  return messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 120;
+}
+
+function scrollToLatest() {
+  if (followOutput) messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+messagesEl.addEventListener("scroll", () => {
+  followOutput = isNearBottom();
+}, { passive: true });
+
 function addMessage(role, text) {
   const item = document.createElement("div");
   item.className = `message ${role}`;
@@ -59,7 +72,7 @@ function addMessage(role, text) {
   history.push({ role, content: text });
   try { const key = chatStorageKey(); if (key) localStorage.setItem(key, JSON.stringify(history.slice(-80))); } catch {}
   welcome.hidden = history.length > 0;
-  item.scrollIntoView({ behavior: "smooth", block: "end" });
+  scrollToLatest();
 }
 
 function renderSaved() {
@@ -288,7 +301,7 @@ function showThinking() {
   dot.setAttribute("aria-hidden", "true");
   indicator.append(speaker, dot);
   messagesEl.appendChild(indicator);
-  indicator.scrollIntoView({ behavior: "smooth", block: "end" });
+  scrollToLatest();
   return indicator;
 }
 
@@ -395,7 +408,7 @@ form.addEventListener("submit", async event => {
   const thinking = showThinking();
   let assistantBody = null;
   try {
-    const reply = await sendToUltron(message, character => {
+    const reply = await sendToUltron(message, chunk => {
       if (!assistantBody) {
         thinking.classList.remove("thinking");
         const speaker = thinking.querySelector(".speaker");
@@ -403,7 +416,7 @@ form.addEventListener("submit", async event => {
         assistantBody = document.createElement("div");
         thinking.appendChild(assistantBody);
       }
-      assistantBody.textContent += character;
+      assistantBody.textContent += chunk;
     });
     if (!assistantBody) {
       thinking.remove();
