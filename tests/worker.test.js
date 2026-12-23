@@ -1,0 +1,163 @@
+import test, { beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+import worker from "../worker.js";
+
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
+
+class MemoryKV {
+  constructor() { this.values = new Map(); }
+  async get(key, type) {
+    const value = this.values.get(key);
+    if (value === undefined) return null;
+    return type === "json" ? JSON.parse(value) : value;
+  }
+  async put(key, value) { this.values.set(key, String(value)); }
+  async delete(key) { this.values.delete(key); }
+  async list({ prefix = "", limit = 1000 } = {}) {
+    const keys = [...this.values.keys()].filter(key => key.startsWith(prefix)).sort().slice(0, limit);
+    return { keys: keys.map(name => ({ name })), list_complete: true, cursor: null };
+  }
+}
+
+let env;
+beforeEach(() => {
+  env = {
+    MEMORY: new MemoryKV(),
+    ULTRON_OWNER_PASSWORD: "test-owner-password",
+    ULTRON_SESSION_SECRET: "test-session-secret-with-sufficient-entropy",
+    AI: { run: async () => ({ response: "Test reply from N.E.P.T.U.N.E." }) }
+  };
+});
+
+function request(path, { method = "GET", body, token, headers = {} } = {}) {
+  const requestHeaders = new Headers(headers);
+  if (body !== undefined) requestHeaders.set("Content-Type", "application/json");
+  if (token) requestHeaders.set("Authorization", "Bearer " + token);
+  return new Request("https://api.example" + path, {
+    method,
+    headers: requestHeaders,
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+}
+
+async function signIn() {
+  const response = await worker.fetch(request("/api/login", {
+    method: "POST", body: { password: env.ULTRON_OWNER_PASSWORD }
+  }), env);
+  assert.equal(response.status, 200);
+  return (await response.json()).token;
+}
+
+test("health endpoint reports the named service", async () => {
+  const response = await worker.fetch(request("/"), env);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).name, "N.E.P.T.U.N.E");
+});
+
+test("protected endpoints reject unauthenticated requests", async () => {
+  assert.equal((await worker.fetch(request("/api/session"), env)).status, 401);
+  assert.equal((await worker.fetch(request("/api/history"), env)).status, 401);
+  assert.equal((await worker.fetch(request("/api/chat", {
+    method: "POST", body: { message: "hello", conversationId: crypto.randomUUID() }
+  }), env)).status, 401);
+});
+
+test("login issues a session and logout revokes it", async () => {
+  const token = await signIn();
+  assert.equal((await worker.fetch(request("/api/session", { token }), env)).status, 200);
+  assert.equal((await worker.fetch(request("/api/logout", { method: "POST", token }), env)).status, 200);
+  assert.equal((await worker.fetch(request("/api/session", { token }), env)).status, 401);
+});
+
+test("invalid login attempts are throttled", async () => {
+  for (let i = 0; i < 6; i++) {
+    const response = await worker.fetch(request("/api/login", {
+      method: "POST", body: { password: "wrong-password" }
+    }), env);
+    assert.equal(response.status, 401);
+  }
+  const blocked = await worker.fetch(request("/api/login", {
+    method: "POST", body: { password: "wrong-password" }
+  }), env);
+  assert.equal(blocked.status, 429);
+});
+
+test("chat history is isolated by conversation ID", async () => {
+  const token = await signIn();
+  const firstId = crypto.randomUUID();
+  const secondId = crypto.randomUUID();
+
+  const first = await worker.fetch(request("/api/chat", {
+    method: "POST", token, body: { message: "First conversation", conversationId: firstId }
+  }), env);
+  const second = await worker.fetch(request("/api/chat", {
+    method: "POST", token, body: { message: "Second conversation", conversationId: secondId }
+  }), env);
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.deepEqual(await env.MEMORY.get("chat:" + firstId, "json"), [
+    { role: "user", content: "First conversation" },
+    { role: "assistant", content: "Test reply from N.E.P.T.U.N.E." }
+  ]);
+  assert.deepEqual(await env.MEMORY.get("chat:" + secondId, "json"), [
+    { role: "user", content: "Second conversation" },
+    { role: "assistant", content: "Test reply from N.E.P.T.U.N.E." }
+  ]);
+});
+
+test("conversation IDs are validated", async () => {
+  const token = await signIn();
+  const response = await worker.fetch(request("/api/chat", {
+    method: "POST", token, body: { message: "hello", conversationId: "not-a-uuid" }
+  }), env);
+  assert.equal(response.status, 400);
+});
+
+test("conversation history can be listed, read and deleted", async () => {
+  const token = await signIn();
+  const id = crypto.randomUUID();
+  await env.MEMORY.put("chat:" + id, JSON.stringify([
+    { role: "user", content: "Saved message" },
+    { role: "assistant", content: "Saved reply" }
+  ]));
+  await env.MEMORY.put("chatmeta:" + id, JSON.stringify({ updatedAt: new Date().toISOString() }));
+
+  const list = await worker.fetch(request("/api/history", { token }), env);
+  assert.equal(list.status, 200);
+  assert.ok((await list.json()).conversations.some(item => item.id === id));
+
+  const read = await worker.fetch(request("/api/history/" + id, { token }), env);
+  assert.equal(read.status, 200);
+  assert.equal((await read.json()).messages[0].content, "Saved message");
+
+  const deleted = await worker.fetch(request("/api/history/" + id, { method: "DELETE", token }), env);
+  assert.equal(deleted.status, 200);
+  assert.equal(await env.MEMORY.get("chat:" + id), null);
+  assert.equal(await env.MEMORY.get("chatmeta:" + id), null);
+});
+
+test("oversized request bodies are rejected", async () => {
+  const token = await signIn();
+  const response = await worker.fetch(new Request("https://api.example/api/chat", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token,
+      "Content-Length": "20001"
+    },
+    body: JSON.stringify({ message: "short", conversationId: crypto.randomUUID() })
+  }), env);
+  assert.equal(response.status, 500);
+});
+
+test("untrusted origins are rejected", async () => {
+  const response = await worker.fetch(request("/"), env);
+  // The request helper has no Origin header; this is the allowed no-origin case.
+  assert.equal(response.status, 200);
+  const denied = await worker.fetch(new Request("https://api.example/", {
+    headers: { Origin: "https://not-our-site.example" }
+  }), env);
+  assert.equal(denied.status, 403);
+});
