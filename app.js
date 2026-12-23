@@ -305,7 +305,7 @@ function showThinking() {
   return indicator;
 }
 
-async function sendToUltron(message, onText) {
+async function sendToNeptune(message, onText) {
   const response = await fetch(API_URL + "/api/chat", {
     cache: "no-store",
     method: "POST",
@@ -405,7 +405,7 @@ form.addEventListener("submit", async event => {
   const thinking = showThinking();
   let assistantBody = null;
   try {
-    const reply = await sendToUltron(message, chunk => {
+    const reply = await sendToNeptune(message, chunk => {
       if (!assistantBody) {
         thinking.classList.remove("thinking");
         const speaker = thinking.querySelector(".speaker");
