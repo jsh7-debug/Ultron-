@@ -1,33 +1,39 @@
-# ULTRON — iPhone-friendly starter
+# NEPTUNE
 
-This version is a mobile-first web interface. You can edit it and preview it in a browser-based coding workspace such as Replit from your iPhone.
+**Networked Entity for Protection, Thought, Understanding and Nurturing Excellence.**
 
-## What works immediately
-- Responsive chat interface designed for phone screens
-- Local conversation history in the browser (localStorage)
-- Editable ULTRON personality prompt
-- Clear-chat control
-- Demo replies so the interface can be tested without an AI account
+NEPTUNE is a mobile-first personal AI workspace built around two goals: providing a capable, useful assistant and keeping human wellbeing and human oversight central to its design.
 
-## What is not connected yet
-The starter does not include a live AI model connection. A browser interface alone is not an AI model. To get real AI replies, we will connect a secure server endpoint in a later step. Keep API keys on the server; never paste secret API keys into `public/app.js`.
+## Current capabilities
+- Mobile-friendly chat interface
+- Live AI responses through a Cloudflare Worker
+- Persistent profile memory and saved conversation history
+- Conversation history browsing with server-side pagination
+- Fresh chat sessions while retaining earlier conversations
+- Owner-controlled pause and restore controls
+- Streamed, progressively rendered assistant replies
+- Session-based sign-in
 
-## Open it on your iPhone
-1. Download and extract this ZIP.
-2. Open https://replit.com/ in Safari and create a new HTML/CSS/JS project.
-3. Upload or copy the files from this ZIP into the Replit project:
-   - `index.html`
-   - `public/style.css`
-   - `public/app.js`
-4. Run the project and open its web preview.
-5. Use Safari's Share menu → Add to Home Screen if you want an app-like shortcut.
+## Project structure
+- `index.html` — app layout and branding
+- `style.css` — responsive ocean-inspired interface
+- `app.js` — chat interface, streaming, and conversation management
+- `worker.js` — AI API, memory, and chat handling
+- `site-worker.js` — website worker and API routing
+- `wrangler.jsonc` / `wrangler-site.jsonc` — Cloudflare deployment configuration
 
-You can also use another browser-based editor that supports static HTML/CSS/JS projects.
+## Design principles
+1. Help the owner with useful, accurate assistance.
+2. Prioritise human wellbeing and responsible behaviour.
+3. Keep consequential decisions under appropriate human oversight.
+4. Be transparent about limitations and uncertainty.
+5. Protect continuity through useful long-term memory and accessible conversation history.
 
-## Project files
-- `index.html` — app layout
-- `public/style.css` — responsive styling
-- `public/app.js` — chat UI, browser-side history, and demo mode
+## Development roadmap
+1. Reliability and speed
+2. Intelligence and memory
+3. Chat and conversation management
+4. Additional capabilities and tools
+5. Interface and personalisation
 
-## Next development milestone
-Add a server-side `/api/chat` endpoint and connect it to a model provider. For genuinely local inference, the model must run on a separate computer/server (for example, your Mac later); the iPhone web page can connect to that service when securely configured.
+The existing deployment names, API addresses, storage keys, and authentication bindings remain unchanged during the visual rebrand so the live service continues to work.
