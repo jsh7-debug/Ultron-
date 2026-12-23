@@ -1,8 +1,8 @@
-# NEPTUNE
+# N.E.P.T.U.N.E
 
 **Networked Entity for Protection, Thought, Understanding and Nurturing Excellence.**
 
-NEPTUNE is a mobile-first personal AI workspace built around two goals: providing a capable, useful assistant and keeping human wellbeing and human oversight central to its design.
+N.E.P.T.U.N.E is a mobile-first personal AI workspace built around two goals: providing a capable, useful assistant and keeping human wellbeing and human oversight central to its design.
 
 ## Current capabilities
 - Mobile-friendly chat interface
@@ -28,12 +28,39 @@ NEPTUNE is a mobile-first personal AI workspace built around two goals: providin
 3. Keep consequential decisions under appropriate human oversight.
 4. Be transparent about limitations and uncertainty.
 5. Protect continuity through useful long-term memory and accessible conversation history.
+6. Protect private information and keep authentication recoverable by the owner.
 
-## Development roadmap
-1. Reliability and speed
-2. Intelligence and memory
-3. Chat and conversation management
-4. Additional capabilities and tools
-5. Interface and personalisation
+## Main development roadmap
 
-The existing deployment names, API addresses, storage keys, and authentication bindings remain unchanged during the visual rebrand so the live service continues to work.
+### Stage 1 — Reliability and Speed
+Make the existing system dependable, responsive and maintainable. This includes fixing regressions, improving response speed, strengthening chat/history behaviour, and adding automated checks before deployment.
+
+### Stage 2 — Intelligence
+Improve reasoning, context handling, useful long-term memory, personalisation and the ability to understand natural conversation without relying on brittle command phrases.
+
+### Stage 3 — Chat and Conversation Management
+Continue improving conversations, history, organisation, session continuity and controls for managing saved chats.
+
+### Stage 4 — Additional Capabilities and Tools
+Add carefully selected capabilities and integrations, with clear permissions and owner approval before consequential actions.
+
+### Stage 5 — Interface and Personalisation
+Refine the mobile-first experience, accessibility, visual design, settings and owner-controlled personalisation.
+
+## Improvement Stage — Ongoing
+The Improvement Stage is a continuous workstream, not a one-off milestone or a replacement for Stage 2. It runs alongside the main stages and covers ongoing refinements to existing features, user experience, speed, reliability, voice, memory and interface.
+
+Planned improvement work includes:
+- Remove avoidable latency and unnecessary sequential AI calls while preserving answer quality.
+- Improve stability across iPhone browsers and other supported devices.
+- Make voice input and spoken replies more dependable, with clear browser/device capability feedback.
+- Explore voice recognition / speaker verification as a convenience layer for owner sign-in. It must never be the only security factor: retain secure fallback authentication and owner-controlled recovery, use consent and privacy-protective handling of voice data, and add liveness / anti-spoofing checks where practical.
+- Keep interface behaviour predictable, accessible and easy to control.
+
+## Side workstreams
+Side workstreams can be developed alongside the main roadmap when they support the project:
+- **Voice-first device concept:** explore a dedicated hands-free N.E.P.T.U.N.E experience, with a physical mute control and an obvious listening indicator. A wake word should be processed locally where practical.
+- **Security and privacy:** review authentication, session handling, data minimisation, recovery and human approval independently of feature development.
+- **Testing and release quality:** maintain regression tests and verify deployments rather than assuming a successful code push means a successful release.
+
+The existing deployment names, API addresses, storage keys and authentication bindings remain unchanged during the visual rebrand so the live service continues to work.
