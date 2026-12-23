@@ -214,7 +214,7 @@ async function refreshSystemStatus() {
 }
 
 
-function chooseNeptuneVoice() {
+function chooseJarvisVoice() {
   if (!("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
@@ -235,12 +235,12 @@ function chooseNeptuneVoice() {
   return british[0];
 }
 
-function createNeptuneUtterance(text) {
+function createJarvisUtterance(text) {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-GB";
   utterance.rate = 0.98;
   utterance.pitch = 0.92;
-  const britishVoice = chooseNeptuneVoice();
+  const britishVoice = chooseJarvisVoice();
   if (britishVoice) utterance.voice = britishVoice;
   return utterance;
 }
@@ -249,7 +249,7 @@ function speakReply(text) {
   if (!voiceOutputEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance !== "function") return;
   const synth = window.speechSynthesis;
   synth.cancel();
-  synth.speak(createNeptuneUtterance(text));
+  synth.speak(createJarvisUtterance(text));
   if (synth.paused) synth.resume();
 }
 
@@ -268,7 +268,7 @@ function createStreamingSpeaker() {
   const enqueue = phrase => {
     const clean = phrase.trim();
     if (!clean) return;
-    const utterance = createNeptuneUtterance(clean);
+    const utterance = createJarvisUtterance(clean);
     if (completion) utterance.onend = completion;
     lastUtterance = utterance;
     synth.speak(utterance);
@@ -344,10 +344,10 @@ function initialiseVoice() {
     setVoiceState("idle", message);
   };
 
-  window.neptuneContinueVoice = () => {
+  window.jarvisContinueVoice = () => {
     if (!voiceConversationActive) return;
     if (busy) {
-      setTimeout(window.neptuneContinueVoice, 250);
+      setTimeout(window.jarvisContinueVoice, 250);
       return;
     }
     startRecording();
@@ -388,7 +388,7 @@ function initialiseVoice() {
     setVoiceState("processing", "Processing your message…");
     if (!blob.size) {
       setVoiceState("idle", "I didn't catch that. Please try again.");
-      if (voiceConversationActive) setTimeout(window.neptuneContinueVoice, 500);
+      if (voiceConversationActive) setTimeout(window.jarvisContinueVoice, 500);
       return;
     }
     try {
@@ -402,7 +402,7 @@ function initialiseVoice() {
       if (!response.ok) throw new Error(data.error || "Voice transcription failed.");
       if (!data.text?.trim()) {
         setVoiceState("idle", "I didn't catch that. Please try again.");
-        if (voiceConversationActive) setTimeout(window.neptuneContinueVoice, 500);
+        if (voiceConversationActive) setTimeout(window.jarvisContinueVoice, 500);
         return;
       }
       if (voiceConversationActive) {
@@ -416,7 +416,7 @@ function initialiseVoice() {
       }
     } catch (error) {
       setVoiceState("idle", error.message || "Voice transcription failed.");
-      if (voiceConversationActive) setTimeout(window.neptuneContinueVoice, 1000);
+      if (voiceConversationActive) setTimeout(window.jarvisContinueVoice, 1000);
     }
   };
 
@@ -439,10 +439,10 @@ function initialiseVoice() {
           };
           recognition.onerror = () => {
             setVoiceState("idle", "Speech recognition failed. Please try again.");
-            if (voiceConversationActive) setTimeout(window.neptuneContinueVoice, 1000);
+            if (voiceConversationActive) setTimeout(window.jarvisContinueVoice, 1000);
           };
           recognition.onend = () => {
-            if (voiceConversationActive && !busy) setTimeout(window.neptuneContinueVoice, 400);
+            if (voiceConversationActive && !busy) setTimeout(window.jarvisContinueVoice, 400);
           };
           recognition.start();
           return;
@@ -472,7 +472,7 @@ function initialiseVoice() {
       mediaRecorder.onerror = () => {
         stopTracks();
         setVoiceState("idle", "The recording failed. Please try again.");
-        if (voiceConversationActive) setTimeout(window.neptuneContinueVoice, 800);
+        if (voiceConversationActive) setTimeout(window.jarvisContinueVoice, 800);
       };
       mediaRecorder.onstop = async () => {
         const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/mp4" });
@@ -539,7 +539,7 @@ function initialiseVoice() {
     toggle.classList.toggle("is-enabled", voiceOutputEnabled);
     toggle.textContent = voiceOutputEnabled ? "VOICE ON" : "VOICE OFF";
     if (voiceOutputEnabled) {
-      const unlock = createNeptuneUtterance("Voice enabled.");
+      const unlock = createJarvisUtterance("Voice enabled.");
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(unlock);
       window.speechSynthesis.resume();
@@ -647,7 +647,7 @@ function showThinking() {
   return indicator;
 }
 
-async function sendToNeptune(message, onText) {
+async function sendToJarvis(message, onText) {
   const response = await fetch(API_URL + "/api/chat", {
     cache: "no-store",
     method: "POST",
@@ -750,7 +750,7 @@ form.addEventListener("submit", async event => {
   let assistantBody = null;
   const streamingSpeaker = createStreamingSpeaker();
   try {
-    const reply = await sendToNeptune(message, chunk => {
+    const reply = await sendToJarvis(message, chunk => {
       streamingSpeaker.push(chunk);
       if (!assistantBody) {
         thinking.classList.remove("thinking");
@@ -769,7 +769,7 @@ form.addEventListener("submit", async event => {
       try { const key = chatStorageKey(); if (key) localStorage.setItem(key, JSON.stringify(history.slice(-80))); } catch {}
       welcome.hidden = history.length > 0;
     }
-    streamingSpeaker.finish(() => { if (window.neptuneContinueVoice) window.neptuneContinueVoice(); });
+    streamingSpeaker.finish(() => { if (window.jarvisContinueVoice) window.jarvisContinueVoice(); });
     loadHistory();
   } catch (error) {
     thinking.remove();
