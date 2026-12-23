@@ -140,7 +140,7 @@ See [TESTING.md](./TESTING.md) for the owner acceptance checklist. Automated tes
 
 ### Memory and voice repair — 23 December 2026
 - Long-term owner context is now stored separately from individual chat histories, so new conversations can receive relevant memory from earlier ones.
-- On first use of the shared memory, J.A.R.V.I.S.. can bootstrap context from a limited sample of existing saved conversations, excluding messages matching the sensitive-topic filter.
+- On first use of the shared memory, J.A.R.V.I.S. can bootstrap context from a limited sample of existing saved conversations, excluding messages matching the sensitive-topic filter.
 - Memory refresh begins earlier and periodically updates the shared owner summary.
-- iPhone browsers without the Web Speech Recognition API can record a short voice message with the microphone button and send it to Cloudflare Workers AI Whisper for transcription. Audio is processed for transcription and is not written to J.A.R.V.I.S..'s KV chat storage.
+- iPhone browsers without the Web Speech Recognition API can record a short voice message with the microphone button and send it to Cloudflare Workers AI Whisper for transcription. Audio is processed for transcription and is not written to J.A.R.V.I.S.'s KV chat storage.
 - Voice transcription uses the Cloudflare Workers AI free daily allocation where available. The free allowance is shared across the account; if it is exhausted on the Free plan, transcription requests may stop until the allowance resets. No paid upgrade is required for the feature to work within the free allowance.
