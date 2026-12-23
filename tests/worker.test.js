@@ -26,7 +26,7 @@ beforeEach(() => {
     MEMORY: new MemoryKV(),
     ULTRON_OWNER_PASSWORD: "test-owner-password",
     ULTRON_SESSION_SECRET: "test-session-secret-with-sufficient-entropy",
-    AI: { run: async () => ({ response: "Test reply from N.E.P.T.U.N.E." }) }
+    AI: { run: async () => ({ response: "Test reply from J.A.R.V.I.S.." }) }
   };
 });
 
@@ -52,7 +52,7 @@ async function signIn() {
 test("health endpoint reports the named service", async () => {
   const response = await worker.fetch(request("/"), env);
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).name, "N.E.P.T.U.N.E");
+  assert.equal((await response.json()).name, "J.A.R.V.I.S.");
 });
 
 test("protected endpoints reject unauthenticated requests", async () => {
@@ -99,11 +99,11 @@ test("chat history is isolated by conversation ID", async () => {
   assert.equal(second.status, 200);
   assert.deepEqual(await env.MEMORY.get("chat:" + firstId, "json"), [
     { role: "user", content: "First conversation" },
-    { role: "assistant", content: "Test reply from N.E.P.T.U.N.E." }
+    { role: "assistant", content: "Test reply from J.A.R.V.I.S.." }
   ]);
   assert.deepEqual(await env.MEMORY.get("chat:" + secondId, "json"), [
     { role: "user", content: "Second conversation" },
-    { role: "assistant", content: "Test reply from N.E.P.T.U.N.E." }
+    { role: "assistant", content: "Test reply from J.A.R.V.I.S.." }
   ]);
 });
 
@@ -181,7 +181,7 @@ test("CORS preflight permits clearing a conversation", async () => {
 test("chat requests include saved long-term conversation context", async () => {
   const token = await signIn();
   const id = crypto.randomUUID();
-  await env.MEMORY.put("memory:owner", "The owner is building N.E.P.T.U.N.E and chose a navy interface.");
+  await env.MEMORY.put("memory:owner", "The owner is building J.A.R.V.I.S. and chose a navy interface.");
   await env.MEMORY.put("chat:" + id, JSON.stringify([
     { role: "user", content: "We chose navy." },
     { role: "assistant", content: "Yes, the interface is navy." }
@@ -195,7 +195,7 @@ test("chat requests include saved long-term conversation context", async () => {
     method: "POST", token, body: { message: "What colour did we choose?", conversationId: id }
   }), env);
   assert.equal(response.status, 200);
-  assert.ok(captured.some(message => message.role === "system" && message.content.includes("The owner is building N.E.P.T.U.N.E")));
+  assert.ok(captured.some(message => message.role === "system" && message.content.includes("The owner is building J.A.R.V.I.S.")));
   assert.ok(captured.some(message => message.role === "user" && message.content === "What colour did we choose?"));
 });
 
@@ -204,12 +204,12 @@ test("background intelligence memory saves summaries and filters sensitive profi
   const id = crypto.randomUUID();
   await env.MEMORY.put("chat:" + id, JSON.stringify(Array.from({ length: 10 }, (_, index) => ({
     role: index % 2 ? "assistant" : "user",
-    content: index % 2 ? "We agreed to keep the project free." : "N.E.P.T.U.N.E must remain free."
+    content: index % 2 ? "We agreed to keep the project free." : "J.A.R.V.I.S. must remain free."
   }))));
   env.AI.run = async (_model, options) => {
     if (String(options.messages?.[0]?.content || "").includes("private long-term context")) {
       return { response: JSON.stringify({
-        summary: "The owner wants N.E.P.T.U.N.E to remain free and is building it in stages.",
+        summary: "The owner wants J.A.R.V.I.S. to remain free and is building it in stages.",
         facts: { interests: "AI development", medical: "Sensitive detail", personalDetails: "Should not be stored" }
       }) };
     }
@@ -390,8 +390,8 @@ test("a new conversation receives context from earlier saved conversations", asy
   const previousId = crypto.randomUUID();
   const currentId = crypto.randomUUID();
   await env.MEMORY.put("chat:" + previousId, JSON.stringify([
-    { role: "user", content: "My long-term project is N.E.P.T.U.N.E." },
-    { role: "assistant", content: "Yes, we are developing N.E.P.T.U.N.E." },
+    { role: "user", content: "My long-term project is J.A.R.V.I.S.." },
+    { role: "assistant", content: "Yes, we are developing J.A.R.V.I.S.." },
     { role: "user", content: "I want it to use a navy blue interface." },
     { role: "assistant", content: "The interface will stay navy blue." }
   ]));
@@ -399,12 +399,12 @@ test("a new conversation receives context from earlier saved conversations", asy
   let captured;
   env.AI.run = async (_model, options) => {
     captured = options.messages;
-    return { response: "Your project is N.E.P.T.U.N.E." };
+    return { response: "Your project is J.A.R.V.I.S.." };
   };
   const response = await worker.fetch(request("/api/chat", {
     method: "POST", token,
     body: { message: "Do you remember my project?", conversationId: currentId }
   }), env);
   assert.equal(response.status, 200);
-  assert.ok(captured.some(message => message.role === "system" && message.content.includes("My long-term project is N.E.P.T.U.N.E.")));
+  assert.ok(captured.some(message => message.role === "system" && message.content.includes("My long-term project is J.A.R.V.I.S..")));
 });
