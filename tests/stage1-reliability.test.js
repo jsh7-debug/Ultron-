@@ -1,0 +1,39 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+const html = fs.readFileSync("index.html", "utf8");
+const app = fs.readFileSync("app.js", "utf8");
+const css = fs.readFileSync("style.css", "utf8");
+
+test("every literal app.js element lookup exists in the page", () => {
+  const ids = [...app.matchAll(/getElementById\(["']([^"']+)["']\)/g)].map(match => match[1]);
+  assert.ok(ids.length > 0, "expected the app to reference page elements");
+  for (const id of new Set(ids)) {
+    assert.match(html, new RegExp('id=["\\']' + id + '["\\']'), "missing page element: " + id);
+  }
+});
+
+test("login copy and current frontend assets are present", () => {
+  assert.match(html, /Welcome back Jack/);
+  assert.match(html, /Please type in the password to login to N\.E\.P\.T\.U\.N\.E/);
+  assert.match(html, /app\.js\?v=23/);
+  assert.match(html, /style\.css\?v=13/);
+});
+
+test("composer resizes and stays within its mobile height limit", () => {
+  assert.match(app, /input\.addEventListener\("input", resizeComposer\)/);
+  assert.match(app, /Math\.min\(input\.scrollHeight, 130\)/);
+  assert.match(css, /max-height:130px/);
+});
+
+test("stream rendering has no artificial per-character timer", () => {
+  assert.match(app, /const reveal = async text => \{/);
+  assert.doesNotMatch(app, /setTimeout\(resolve, 4\)/);
+  assert.match(app, /reply \+= text;\s*onText\(text\);/);
+});
+
+test("automatic scrolling respects the user's scroll position", () => {
+  assert.match(app, /followOutput = isNearBottom\(\)/);
+  assert.match(app, /if \(followOutput\) messagesEl\.scrollTop = messagesEl\.scrollHeight/);
+});
