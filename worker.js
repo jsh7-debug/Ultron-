@@ -212,9 +212,11 @@ export default {
           return respond({ error: "Invalid message." }, 400);
         }
 
-        const sessionId = getSessionId((request.headers.get("Authorization") || "").slice(7));
-        if (!sessionId) return respond({ error: "Invalid session." }, 401);
-        const memoryKey = "chat:" + sessionId;
+        const conversationId = body.conversationId;
+        if (typeof conversationId !== "string" || !/^[0-9a-f-]{36}$/i.test(conversationId)) {
+          return respond({ error: "A valid conversation ID is required." }, 400);
+        }
+        const memoryKey = "chat:" + conversationId;
         const profileKey = "profile:owner";
         const [savedProfile, savedMemory] = await Promise.all([
           env.MEMORY.get(profileKey, "json"),
@@ -297,7 +299,7 @@ ${JSON.stringify(updatedProfile)}` },
                 ].slice(-40);
                 await Promise.all([
                   env.MEMORY.put(memoryKey, JSON.stringify(updatedMemory)),
-                  env.MEMORY.put("chatmeta:" + sessionId, JSON.stringify({
+                  env.MEMORY.put("chatmeta:" + conversationId, JSON.stringify({
                     updatedAt: new Date().toISOString(),
                     title: (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72)
                   }))
@@ -346,7 +348,7 @@ ${JSON.stringify(updatedProfile)}` },
         ].slice(-40);
         await Promise.all([
           env.MEMORY.put(memoryKey, JSON.stringify(updatedMemory)),
-          env.MEMORY.put("chatmeta:" + sessionId, JSON.stringify({ updatedAt: new Date().toISOString(), title: (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72) }))
+          env.MEMORY.put("chatmeta:" + conversationId, JSON.stringify({ updatedAt: new Date().toISOString(), title: (updatedMemory.find(m => m.role === "user")?.content || "Conversation").slice(0, 72) }))
         ]);
         if (!forgetHandled && ctx && typeof ctx.waitUntil === "function") {
           ctx.waitUntil((async () => {
