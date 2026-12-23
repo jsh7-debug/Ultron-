@@ -161,3 +161,15 @@ test("untrusted origins are rejected", async () => {
   }), env);
   assert.equal(denied.status, 403);
 });
+
+test("CORS preflight permits clearing a conversation", async () => {
+  const response = await worker.fetch(new Request("https://api.example/api/history/" + crypto.randomUUID(), {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://jsh7-debug.github.io",
+      "Access-Control-Request-Method": "DELETE"
+    }
+  }), env);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /DELETE/);
+});
