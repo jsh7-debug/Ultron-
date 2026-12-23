@@ -203,18 +203,18 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/api/system") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S." }, 401);
       return respond({ shutdown: (await env.MEMORY.get("system:shutdown")) === "true" });
     }
 
     if (request.method === "POST" && url.pathname === "/api/shutdown") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S." }, 401);
       await env.MEMORY.put("system:shutdown", "true");
       return respond({ shutdown: true });
     }
 
     if (request.method === "POST" && url.pathname === "/api/restore") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S." }, 401);
       await env.MEMORY.delete("system:shutdown");
       return respond({ shutdown: false });
     }
@@ -225,7 +225,7 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/api/history") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S." }, 401);
       try {
         const requestedCursor = url.searchParams.get("cursor");
         if (requestedCursor && requestedCursor.length > 2048) return respond({ error: "Invalid history cursor." }, 400);
@@ -245,7 +245,7 @@ export default {
 
     const historyDeleteMatch = request.method === "DELETE" && url.pathname.match(/^\/api\/history\/([0-9a-f-]{36})$/i);
     if (historyDeleteMatch) {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S." }, 401);
       const id = historyDeleteMatch[1];
       await Promise.all([
         env.MEMORY.delete("chat:" + id),
@@ -257,7 +257,7 @@ export default {
 
     const historyRenameMatch = request.method === "PATCH" && url.pathname.match(/^\/api\/history\/([0-9a-f-]{36})$/i);
     if (historyRenameMatch) {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S." }, 401);
       try {
         const body = await readJsonLimited(request, 2048);
         const title = typeof body?.title === "string" ? body.title.trim() : "";
@@ -275,7 +275,7 @@ export default {
 
     const historyMatch = request.method === "GET" && url.pathname.match(/^\/api\/history\/([0-9a-f-]{36})$/i);
     if (historyMatch) {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S." }, 401);
       const id = historyMatch[1];
       const messages = await env.MEMORY.get("chat:" + id, "json");
       if (!Array.isArray(messages)) return respond({ error: "Conversation not found." }, 404);
@@ -291,7 +291,7 @@ export default {
     }
 
     if (request.method === "POST" && url.pathname === "/api/transcribe") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S." }, 401);
       if ((await env.MEMORY.get("system:shutdown")) === "true") return respond({ error: "J.A.R.V.I.S. is paused." }, 503);
       try {
         const declaredLength = Number(request.headers.get("Content-Length") || 0);
@@ -323,7 +323,7 @@ export default {
     }
 
     if (request.method === "POST" && url.pathname === "/api/chat") {
-      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S.." }, 401);
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to J.A.R.V.I.S." }, 401);
       if ((await env.MEMORY.get("system:shutdown")) === "true") return respond({ error: "J.A.R.V.I.S. is paused by the owner. Restore the system to continue." }, 503);
       try {
         const body = await readJsonLimited(request, 20000);
@@ -390,7 +390,7 @@ export default {
           ]);
         }
         const result = await env.AI.run(MODEL, { messages: [
-          { role: "system", content: `Today's date and time is ${currentDate}. You are J.A.R.V.I.S.. Always use this date when answering questions about the current date or time.` },
+          { role: "system", content: `Today's date and time is ${currentDate}. You are J.A.R.V.I.S. Always use this date when answering questions about the current date or time.` },
           { role: "system", content: "SAFETY AND HUMAN OVERSIGHT: Never assist with real-world harm, dangerous activities, weapons, drugs, self-harm, or evading safety controls. Redirect to safe, age-appropriate alternatives. Do not take external actions, access accounts, send messages, spend money, change settings, or control devices without explicit user approval at the point of action. Never act autonomously. Do not claim monitoring or protection you do not actually provide. Prioritise wellbeing and human control." },
           { role: "system", content: `You are J.A.R.V.I.S., a capable, thoughtful, friendly AI assistant. Your name represents Just A Rather Very Intelligent System. You are an independent AI project. Your job is to understand what the user actually wants and give the most useful accurate answer you can.
 
