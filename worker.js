@@ -71,6 +71,32 @@ function getSessionId(token) {
   }
 }
 
+async function readJsonLimited(request, maxBytes) {
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (declaredLength > maxBytes) throw new Error("Request body is too large.");
+  if (!request.body) throw new Error("Request body is required.");
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("Request body is too large.");
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    return JSON.parse(text);
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 async function passwordMatches(input, expected) {
   if (typeof input !== "string" || input.length > 256) return false;
   const encoder = new TextEncoder();
@@ -123,7 +149,7 @@ export default {
         return respond({ error: "N.E.P.T.U.N.E security setup is incomplete. Owner secrets must be configured in Cloudflare." }, 503);
       }
       try {
-        const body = await request.json();
+        const body = await readJsonLimited(request, 2048);
         const password = body && body.password;
         const now = Date.now();
         const key = "login-attempts:owner";
@@ -186,6 +212,17 @@ export default {
       } catch { return respond({ error: "Unable to load chat history." }, 500); }
     }
 
+    const historyDeleteMatch = request.method === "DELETE" && url.pathname.match(/^\/api\/history\/([0-9a-f-]{36})$/i);
+    if (historyDeleteMatch) {
+      if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
+      const id = historyDeleteMatch[1];
+      await Promise.all([
+        env.MEMORY.delete("chat:" + id),
+        env.MEMORY.delete("chatmeta:" + id)
+      ]);
+      return respond({ deleted: true });
+    }
+
     const historyMatch = request.method === "GET" && url.pathname.match(/^\/api\/history\/([0-9a-f-]{36})$/i);
     if (historyMatch) {
       if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
@@ -207,7 +244,7 @@ export default {
       if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
       if ((await env.MEMORY.get("system:shutdown")) === "true") return respond({ error: "N.E.P.T.U.N.E is paused by the owner. Restore the system to continue." }, 503);
       try {
-        const body = await request.json();
+        const body = await readJsonLimited(request, 20000);
         if (!body || typeof body.message !== "string" || !body.message.trim() || body.message.length > 4000) {
           return respond({ error: "Invalid message." }, 400);
         }
