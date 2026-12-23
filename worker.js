@@ -255,7 +255,7 @@ export default {
       return respond({ deleted: true });
     }
 
-    const historyRenameMatch = request.method === "PATCH" && url.pathname.match(/^\\/api\\/history\\/([0-9a-f-]{36})$/i);
+    const historyRenameMatch = request.method === "PATCH" && url.pathname.match(/^\/api\/history\/([0-9a-f-]{36})$/i);
     if (historyRenameMatch) {
       if (!(await authorized(request, env))) return respond({ error: "Please sign in to N.E.P.T.U.N.E." }, 401);
       try {
