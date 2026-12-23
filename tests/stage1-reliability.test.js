@@ -48,7 +48,7 @@ test("server conversations are independent of login sessions", () => {
 test("voice output is queued during streaming instead of after the full reply", () => {
   assert.match(app, /const streamingSpeaker = createStreamingSpeaker\(\)/);
   assert.match(app, /streamingSpeaker\.push\(chunk\)/);
-  assert.match(app, /streamingSpeaker\.finish\(\)/);
+  assert.match(app, /streamingSpeaker\\.finish\\(\\(\\) =>/);
   assert.match(app, /function createStreamingSpeaker\(\)/);
 });
 
