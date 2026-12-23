@@ -120,9 +120,13 @@ async function authorized(request, env) {
 async function updateIntelligenceMemory(env, { profileKey, summaryKey, latestMessage, conversationMessages }) {
   const existingSummary = await env.MEMORY.get(summaryKey) || "";
   const olderMessages = conversationMessages.slice(0, -12).slice(-28);
+  const sensitiveText = /health|medical|diagnos|mental health|medication|bank|account number|password|precise address|home address|relationship|sexual|politic|relig|ethnic|race|self-harm|suicid/i;
+  const safeOlderMessages = olderMessages
+    .filter(message => !sensitiveText.test(String(message.content || "")))
+    .map(message => ({ role: message.role, content: String(message.content || "").slice(0, 1200) }));
   const prompt = {
     existingSummary: String(existingSummary).slice(0, 1400),
-    olderConversation: olderMessages.map(message => ({ role: message.role, content: String(message.content || "").slice(0, 1200) })),
+    olderConversation: safeOlderMessages,
     latestUserMessage: String(latestMessage).slice(0, 1200)
   };
   const result = await env.AI.run(MODEL, { messages: [
@@ -135,9 +139,9 @@ async function updateIntelligenceMemory(env, { profileKey, summaryKey, latestMes
   const facts = parsed.facts && typeof parsed.facts === "object" && !Array.isArray(parsed.facts) ? parsed.facts : {};
   const latestProfile = await env.MEMORY.get(profileKey, "json");
   const mergedProfile = latestProfile && typeof latestProfile === "object" && !Array.isArray(latestProfile) ? latestProfile : {};
-  const blockedKey = /health|medical|diagnos|mental|financial|bank|account|address|location|relationship|sexual|politic|relig|password|secret|security|identity|ethnic|race|age|birthday|school|workplace/i;
+  const allowedKeys = /^(name|interests?|hobbies|favourite(?:team|sport|colour|color|club|game)|favorite(?:team|sport|color|club|game)|supportedteam|footballclub|goals?|projects?|communicationstyle|preferences?|skills?|language|learningstyle|careerinterests?)$/i;
   for (const [key, value] of Object.entries(facts)) {
-    if (/^[a-zA-Z]{2,30}$/.test(key) && !blockedKey.test(key) && typeof value === "string" && value.trim().length <= 150) mergedProfile[key.toLowerCase()] = value.trim();
+    if (allowedKeys.test(key) && typeof value === "string" && value.trim().length <= 150) mergedProfile[key.toLowerCase()] = value.trim();
   }
   if (Object.keys(mergedProfile).length) await env.MEMORY.put(profileKey, JSON.stringify(mergedProfile));
 }
@@ -299,7 +303,12 @@ export default {
             forgetHandled = true;
           }
         }
-        if (forgetHandled) await env.MEMORY.put(profileKey, JSON.stringify(updatedProfile));
+        if (forgetHandled) {
+          await Promise.all([
+            env.MEMORY.put(profileKey, JSON.stringify(updatedProfile)),
+            env.MEMORY.delete(summaryKey)
+          ]);
+        }
         const result = await env.AI.run(MODEL, { messages: [
           { role: "system", content: `Today's date and time is ${currentDate}. You are N.E.P.T.U.N.E. Always use this date when answering questions about the current date or time.` },
           { role: "system", content: "SAFETY AND HUMAN OVERSIGHT: Never assist with real-world harm, dangerous activities, weapons, drugs, self-harm, or evading safety controls. Redirect to safe, age-appropriate alternatives. Do not take external actions, access accounts, send messages, spend money, change settings, or control devices without explicit user approval at the point of action. Never act autonomously. Do not claim monitoring or protection you do not actually provide. Prioritise wellbeing and human control." },
