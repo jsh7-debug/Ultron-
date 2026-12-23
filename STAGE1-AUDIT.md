@@ -46,3 +46,30 @@ Retain the existing password-attempt throttle and signed, revocable sessions. Ad
 ## Release rule
 
 A Git commit is not proof of a successful deployment. Verify the deployed version and test login, chat, history, new chat, logout, pause/restore, and supported voice paths before calling a release complete.
+
+
+## Implementation and verification update — 2026-12-23
+
+### Implemented
+- Conversation IDs are now independent of the 12-hour login session token.
+- A new conversation can be started directly from the main chat screen.
+- Existing conversations remain readable through server history, including legacy session-keyed conversations.
+- The owner can delete the active conversation from both the browser cache and KV history.
+- CORS preflight explicitly permits the DELETE method used by the conversation-clear action.
+- Login and chat request bodies have bounded byte limits; oversized payloads return HTTP 413.
+- The existing login attempt throttle, signed sessions and server-side logout revocation remain in place.
+- Voice-input fallback now appears in an accessible in-page status region instead of a blocking alert.
+- Frontend cache versions were advanced for the updated assets.
+
+### Automated verification
+- JavaScript syntax checks passed.
+- Frontend element/asset checks passed.
+- Worker tests cover health response, protected routes, login/session lifecycle, login throttling, separate conversation IDs, history list/read/delete, request-size limits, origin rejection and DELETE CORS preflight.
+- The combined CI run passed on commit `4ebfc238a9728d1ad6ada5940f6f3dad1c83dc42`.
+- GitHub Pages build and deployment completed successfully on that commit.
+- The updated API Worker was deployed to Cloudflare with its AI and KV bindings retained.
+
+### Remaining release sign-off
+Automated tests cannot reproduce every real iPhone browser/device behaviour. A real-device acceptance pass is still required for login, chat streaming, new chat, history, clear, logout, pause/restore and voice output. iOS Safari does not consistently expose the Web Speech recognition API; the current supported fallback is iOS keyboard dictation. Worker logs and traces remain disabled; this avoids collecting private conversation content without an agreed operational logging policy.
+
+**Stage 1 status:** implementation and automated CI checks are complete; real-device acceptance remains the final sign-off item.
