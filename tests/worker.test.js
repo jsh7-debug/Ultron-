@@ -149,7 +149,7 @@ test("oversized request bodies are rejected", async () => {
     },
     body: JSON.stringify({ message: "short", conversationId: crypto.randomUUID() })
   }), env);
-  assert.equal(response.status, 500);
+  assert.equal(response.status, 413);
 });
 
 test("untrusted origins are rejected", async () => {
