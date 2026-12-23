@@ -258,6 +258,7 @@ function createStreamingSpeaker() {
   let pending = "";
   let started = false;
   let completion = null;
+  let lastUtterance = null;
   const synth = window.speechSynthesis;
   if (!voiceOutputEnabled || !synth || typeof SpeechSynthesisUtterance !== "function") {
     return { push() {}, finish() {} };
@@ -268,6 +269,7 @@ function createStreamingSpeaker() {
     if (!clean) return;
     const utterance = createNeptuneUtterance(clean);
     if (completion) utterance.onend = completion;
+    lastUtterance = utterance;
     synth.speak(utterance);
     started = true;
     if (synth.paused) synth.resume();
@@ -295,7 +297,10 @@ function createStreamingSpeaker() {
     finish(onDone) {
       completion = onDone || null;
       enqueue(pending);
-      if (!pending.trim() && completion) completion();
+      if (!pending.trim() && completion) {
+        if (lastUtterance) lastUtterance.onend = completion;
+        else completion();
+      }
       pending = "";
       if (started && synth.paused) synth.resume();
     }
@@ -318,7 +323,8 @@ function initialiseVoice() {
   const setVoiceState = (state, message = "") => {
     mic.classList.toggle("is-listening", state === "listening");
     mic.classList.toggle("is-processing", state === "processing");
-    mic.setAttribute("aria-pressed", state === "listening" ? "true" : "false");
+    mic.classList.toggle("voice-conversation-active", voiceConversationActive);
+    mic.setAttribute("aria-pressed", voiceConversationActive ? "true" : "false");
     mic.setAttribute("aria-label", state === "listening" ? "Stop recording" : state === "processing" ? "Transcribing recording" : "Start voice input");
     mic.title = state === "listening" ? "Stop recording" : state === "processing" ? "Transcribing…" : "Voice input";
     mic.disabled = !token || shutdownActive || viewingHistory || state === "processing";
