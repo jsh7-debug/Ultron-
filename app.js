@@ -704,6 +704,37 @@ document.getElementById("deleteChatBtn").addEventListener("click", async () => {
   }
 });
 
+document.getElementById("copyLastBtn").addEventListener("click", async () => {
+  const replies = [...messagesEl.querySelectorAll(".message.assistant")];
+  const latest = replies[replies.length - 1];
+  const body = latest && [...latest.children].find(child => !child.classList.contains("speaker"));
+  const value = body?.textContent?.trim();
+  if (!value) {
+    alert("There is no assistant reply to copy yet.");
+    return;
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+    } else {
+      const temporary = document.createElement("textarea");
+      temporary.value = value;
+      temporary.style.position = "fixed";
+      temporary.style.opacity = "0";
+      document.body.appendChild(temporary);
+      temporary.select();
+      const copied = document.execCommand("copy");
+      temporary.remove();
+      if (!copied) throw new Error("Copy is not available in this browser.");
+    }
+    const button = document.getElementById("copyLastBtn");
+    button.textContent = "COPIED";
+    setTimeout(() => { button.textContent = "COPY LAST"; }, 1400);
+  } catch {
+    alert("Unable to copy this reply in the current browser.");
+  }
+});
+
 document.getElementById("exportChatBtn").addEventListener("click", () => {
   const rows = [...messagesEl.querySelectorAll(".message")].map(item => {
     const speaker = item.querySelector(".speaker")?.textContent || "MESSAGE";
