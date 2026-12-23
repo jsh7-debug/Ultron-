@@ -40,6 +40,17 @@ Make the existing system dependable, responsive and maintainable. This includes 
 ### Stage 2 — Intelligence
 Improve reasoning, context handling, useful long-term memory, personalisation and the ability to understand natural conversation without relying on brittle command phrases.
 
+**Stage 2 implementation (2026-12-23):**
+- Add a rolling long-term summary for older parts of each conversation while retaining the latest turns verbatim.
+- Supply that summary and the latest conversation turns together to the model, so short follow-ups and references have better continuity.
+- Strengthen the assistant's reasoning instructions: track constraints, distinguish assumptions from facts, check consistency and handle ordinary conversational intent.
+- Refresh summaries and extract only stable, explicitly stated, non-sensitive profile facts in a background task.
+- Apply a sensitive-topic exclusion list to profile keys and keep summaries bounded in size.
+- Keep the existing Workers AI model and KV storage; no new paid service or external data store is introduced.
+- Add automated tests for summary retrieval and safe memory extraction.
+
+Stage 2 is complete only after the automated suite and deployed API checks pass. Real-device and owner acceptance checks remain necessary for final sign-off.
+
 ### Stage 3 — Chat and Conversation Management
 Continue improving conversations, history, organisation, session continuity and controls for managing saved chats.
 
