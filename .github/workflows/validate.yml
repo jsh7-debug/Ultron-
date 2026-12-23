@@ -1,4 +1,4 @@
-name: Validate ULTRON
+name: Validate NEPTUNE
 
 on:
   push:
