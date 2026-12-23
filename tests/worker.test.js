@@ -384,3 +384,27 @@ test("voice transcription is protected and returns recognised speech", async () 
   assert.equal(response.status, 200);
   assert.equal((await response.json()).text, "Hello from voice input.");
 });
+
+test("a new conversation receives context from earlier saved conversations", async () => {
+  const token = await signIn();
+  const previousId = crypto.randomUUID();
+  const currentId = crypto.randomUUID();
+  await env.MEMORY.put("chat:" + previousId, JSON.stringify([
+    { role: "user", content: "My long-term project is N.E.P.T.U.N.E." },
+    { role: "assistant", content: "Yes, we are developing N.E.P.T.U.N.E." },
+    { role: "user", content: "I want it to use a navy blue interface." },
+    { role: "assistant", content: "The interface will stay navy blue." }
+  ]));
+  await env.MEMORY.put("chatmeta:" + previousId, JSON.stringify({ updatedAt: new Date().toISOString() }));
+  let captured;
+  env.AI.run = async (_model, options) => {
+    captured = options.messages;
+    return { response: "Your project is N.E.P.T.U.N.E." };
+  };
+  const response = await worker.fetch(request("/api/chat", {
+    method: "POST", token,
+    body: { message: "Do you remember my project?", conversationId: currentId }
+  }), env);
+  assert.equal(response.status, 200);
+  assert.ok(captured.some(message => message.role === "system" && message.content.includes("My long-term project is N.E.P.T.U.N.E.")));
+});
