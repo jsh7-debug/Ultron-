@@ -160,3 +160,7 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important; }
 }
+
+.voice-button.voice-conversation-active { background:linear-gradient(145deg,#315d97,#234675);border-color:#8bb8f2;color:#fff;box-shadow:0 0 0 3px #477bc822; }
+.voice-button.is-listening { animation:voice-mode-glow 1.4s ease-in-out infinite alternate; }
+@keyframes voice-mode-glow { from { box-shadow:0 0 0 2px #477bc822,0 0 8px #477bc833; } to { box-shadow:0 0 0 5px #477bc833,0 0 24px #477bc877; } }
