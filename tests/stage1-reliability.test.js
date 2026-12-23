@@ -10,7 +10,7 @@ test("every literal app.js element lookup exists in the page", () => {
   const ids = [...app.matchAll(/getElementById\(["']([^"']+)["']\)/g)].map(match => match[1]);
   assert.ok(ids.length > 0, "expected the app to reference page elements");
   for (const id of new Set(ids)) {
-    assert.match(html, new RegExp('id=["\\']' + id + '["\\']'), "missing page element: " + id);
+    assert.match(html, new RegExp('id="' + id + '"'), "missing page element: " + id);
   }
 });
 
