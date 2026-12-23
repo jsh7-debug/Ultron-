@@ -26,7 +26,7 @@ beforeEach(() => {
     MEMORY: new MemoryKV(),
     ULTRON_OWNER_PASSWORD: "test-owner-password",
     ULTRON_SESSION_SECRET: "test-session-secret-with-sufficient-entropy",
-    AI: { run: async () => ({ response: "Test reply from J.A.R.V.I.S.." }) }
+    AI: { run: async () => ({ response: "Test reply from J.A.R.V.I.S." }) }
   };
 });
 
@@ -99,11 +99,11 @@ test("chat history is isolated by conversation ID", async () => {
   assert.equal(second.status, 200);
   assert.deepEqual(await env.MEMORY.get("chat:" + firstId, "json"), [
     { role: "user", content: "First conversation" },
-    { role: "assistant", content: "Test reply from J.A.R.V.I.S.." }
+    { role: "assistant", content: "Test reply from J.A.R.V.I.S." }
   ]);
   assert.deepEqual(await env.MEMORY.get("chat:" + secondId, "json"), [
     { role: "user", content: "Second conversation" },
-    { role: "assistant", content: "Test reply from J.A.R.V.I.S.." }
+    { role: "assistant", content: "Test reply from J.A.R.V.I.S." }
   ]);
 });
 
@@ -390,8 +390,8 @@ test("a new conversation receives context from earlier saved conversations", asy
   const previousId = crypto.randomUUID();
   const currentId = crypto.randomUUID();
   await env.MEMORY.put("chat:" + previousId, JSON.stringify([
-    { role: "user", content: "My long-term project is J.A.R.V.I.S.." },
-    { role: "assistant", content: "Yes, we are developing J.A.R.V.I.S.." },
+    { role: "user", content: "My long-term project is J.A.R.V.I.S." },
+    { role: "assistant", content: "Yes, we are developing J.A.R.V.I.S." },
     { role: "user", content: "I want it to use a navy blue interface." },
     { role: "assistant", content: "The interface will stay navy blue." }
   ]));
@@ -399,12 +399,12 @@ test("a new conversation receives context from earlier saved conversations", asy
   let captured;
   env.AI.run = async (_model, options) => {
     captured = options.messages;
-    return { response: "Your project is J.A.R.V.I.S.." };
+    return { response: "Your project is J.A.R.V.I.S." };
   };
   const response = await worker.fetch(request("/api/chat", {
     method: "POST", token,
     body: { message: "Do you remember my project?", conversationId: currentId }
   }), env);
   assert.equal(response.status, 200);
-  assert.ok(captured.some(message => message.role === "system" && message.content.includes("My long-term project is J.A.R.V.I.S..")));
+  assert.ok(captured.some(message => message.role === "system" && message.content.includes("My long-term project is J.A.R.V.I.S.")));
 });
