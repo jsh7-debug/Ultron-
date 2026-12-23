@@ -59,8 +59,8 @@ test("voice mode ends each turn after three seconds of detected silence and resu
   assert.match(app, /Date\.now\(\) - silenceStartedAt >= SILENCE_END_MS/);
   assert.match(app, /setTimeout\(window\.neptuneContinueVoice, 250\)/);
   assert.match(app, /if \(!voiceConversationActive \|\| busy \|\| mediaRecorder\?\.state === "recording"\) return/);
-  assert.match(app, /noiseFloor = noiseFloor \\* 0\\.92 \\+ rms \\* 0\\.08/);
+  assert.match(app, /noiseFloor = noiseFloor \* 0\.92 \\+ rms \* 0\.08/);
   assert.match(app, /speechFrames >= 3/);
-  assert.match(app, /Math\\.max\\(0\\.035, noiseFloor \\* 3\\.2\\)/);
+  assert.match(app, /Math\.max\\(0\.035, noiseFloor \* 3\.2\\)/);
   assert.doesNotMatch(app, /remaining.*seconds of silence/);
 });
