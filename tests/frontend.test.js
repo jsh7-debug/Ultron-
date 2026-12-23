@@ -51,3 +51,13 @@ test("voice button uses waveform icon and recorder-first input", () => {
 });
 
 test('voice mode can automatically submit transcribed speech and resume listening after replies', () => { assert.match(app, /voiceConversationActive = true/); assert.match(app, /form\.requestSubmit\(\)/); assert.match(app, /neptuneContinueVoice/); assert.match(app, /finish\(\(\) =>/); });
+
+
+test("voice mode ends each turn after five seconds of detected silence and resumes listening", () => {
+  assert.match(app, /const SILENCE_END_MS = 5000/);
+  assert.match(app, /analyser\.getByteTimeDomainData\(samples\)/);
+  assert.match(app, /Date\.now\(\) - silenceStartedAt >= SILENCE_END_MS/);
+  assert.match(app, /setTimeout\(window\.neptuneContinueVoice, 250\)/);
+  assert.match(app, /if \(!voiceConversationActive \|\| busy \|\| mediaRecorder\?\.state === "recording"\) return/);
+  assert.match(app, /I'll respond after 5 seconds of silence/);
+});
