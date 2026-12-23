@@ -75,6 +75,7 @@ test("J.A.R.V.I.S. branding and cyan theme are present", () => {
 
 test("voice capture is stopped and discarded when the owner signs out or pauses the system", () => {
   assert.match(app, /window\.jarvisStopVoice = \(message =/);
+  assert.match(app, /shutdownActive && typeof window\.jarvisStopVoice === "function"/);
   assert.match(app, /if \(typeof window\.jarvisStopVoice === "function"\) window\.jarvisStopVoice/);
   assert.match(app, /recordedChunks = \[\];/);
   assert.match(app, /toggle\.textContent = "VOICE OFF"/);
