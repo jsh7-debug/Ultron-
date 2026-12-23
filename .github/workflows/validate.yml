@@ -25,3 +25,5 @@ jobs:
           node --check worker.js
       - name: Check frontend entry point
         run: grep -q 'app.js' index.html
+      - name: Run Stage 1 reliability smoke tests
+        run: node --test tests/*.test.js
