@@ -204,6 +204,7 @@ async function refreshSystemStatus() {
     if (!response.ok) return;
     const data = await response.json();
     shutdownActive = data.shutdown === true;
+    if (shutdownActive && typeof window.jarvisStopVoice === "function") window.jarvisStopVoice("J.A.R.V.I.S. is paused.");
     const button = document.getElementById("shutdownBtn");
     button.textContent = shutdownActive ? "RESTORE J.A.R.V.I.S." : "SHUT DOWN";
     document.getElementById("shutdownNotice").hidden = !shutdownActive;
