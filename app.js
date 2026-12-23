@@ -327,16 +327,13 @@ async function sendToUltron(message, onText) {
   let buffer = "";
   let reply = "";
   const reveal = async text => {
-    // Keep the typewriter effect, but reveal two characters per timer tick.
-    // Mobile browsers clamp very short timers, so this is noticeably faster
-    // than scheduling a separate timer for every character.
-    for (let i = 0; i < text.length; i += 2) {
-      const chunk = text.slice(i, i + 2);
-      for (const character of chunk) {
-        reply += character;
-        onText(character);
-      }
-      if (i + 2 < text.length) await new Promise(resolve => setTimeout(resolve, 1));
+    // Batch small chunks so mobile browsers do less DOM work while typing.
+    for (let i = 0; i < text.length; i += 3) {
+      const chunk = text.slice(i, i + 3);
+      reply += chunk;
+      onText(chunk);
+      scrollToLatest();
+      if (i + 3 < text.length) await new Promise(resolve => setTimeout(resolve, 8));
     }
   };
   const parsePayload = async payload => {
