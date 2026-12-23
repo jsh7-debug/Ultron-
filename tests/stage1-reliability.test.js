@@ -17,8 +17,8 @@ test("every literal app.js element lookup exists in the page", () => {
 test("login copy and current frontend assets are present", () => {
   assert.match(html, /Welcome back Jack/);
   assert.match(html, /Please type in the password to login to N\.E\.P\.T\.U\.N\.E/);
-  assert.match(html, /app\.js\?v=23/);
-  assert.match(html, /style\.css\?v=13/);
+  assert.match(html, /app\.js\?v=24/);
+  assert.match(html, /style\.css\?v=14/);
 });
 
 test("composer resizes and stays within its mobile height limit", () => {
