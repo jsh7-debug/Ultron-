@@ -174,6 +174,7 @@ test("CORS preflight permits clearing a conversation", async () => {
   }), env);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /DELETE/);
+  assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /PATCH/);
 });
 
 
