@@ -423,7 +423,6 @@ form.addEventListener("submit", async event => {
     input.disabled = !token || shutdownActive || viewingHistory;
     document.getElementById("sendBtn").disabled = !token || shutdownActive || viewingHistory;
     document.getElementById("voiceBtn").disabled = !token || shutdownActive || viewingHistory;
-    if (token && !shutdownActive && !viewingHistory) input.focus();
   }
 });
 
