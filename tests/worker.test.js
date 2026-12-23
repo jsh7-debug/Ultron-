@@ -181,7 +181,7 @@ test("CORS preflight permits clearing a conversation", async () => {
 test("chat requests include saved long-term conversation context", async () => {
   const token = await signIn();
   const id = crypto.randomUUID();
-  await env.MEMORY.put("chatmemory:" + id, "The owner is building N.E.P.T.U.N.E and chose a navy interface.");
+  await env.MEMORY.put("memory:owner", "The owner is building N.E.P.T.U.N.E and chose a navy interface.");
   await env.MEMORY.put("chat:" + id, JSON.stringify([
     { role: "user", content: "We chose navy." },
     { role: "assistant", content: "Yes, the interface is navy." }
@@ -222,7 +222,7 @@ test("background intelligence memory saves summaries and filters sensitive profi
   }), env, ctx);
   assert.equal(response.status, 200);
   await Promise.all(pending);
-  assert.match(await env.MEMORY.get("chatmemory:" + id), /remain free/);
+  assert.match(await env.MEMORY.get("memory:owner"), /remain free/);
   const profile = await env.MEMORY.get("profile:owner", "json");
   assert.equal(profile.interests, "AI development");
   assert.equal(profile.medical, undefined);
@@ -234,8 +234,7 @@ test("forgetting a saved profile item also clears its conversation summary", asy
   const token = await signIn();
   const id = crypto.randomUUID();
   await env.MEMORY.put("profile:owner", JSON.stringify({ interests: "Old preference", name: "Jack" }));
-  await env.MEMORY.put("chatmemory:" + id, "Older summary containing a saved preference.");
-  await env.MEMORY.put("chatmemory:" + id, "Older summary containing a saved preference.");
+  await env.MEMORY.put("memory:owner", "Older summary containing a saved preference.");
   env.AI.run = async () => ({ response: "I have updated your memory." });
   const response = await worker.fetch(request("/api/chat", {
     method: "POST", token, body: { message: "Please forget interests.", conversationId: id }
@@ -244,7 +243,7 @@ test("forgetting a saved profile item also clears its conversation summary", asy
   const profile = await env.MEMORY.get("profile:owner", "json");
   assert.equal(profile.interests, undefined);
   assert.equal(profile.name, "Jack");
-  assert.equal(await env.MEMORY.get("chatmemory:" + id), null);
+  assert.equal(await env.MEMORY.get("memory:owner"), null);
 });
 
 
@@ -360,7 +359,28 @@ test("long-term memory refresh continues after the stored message window rolls o
   assert.equal(response.status, 200);
   assert.equal(pending.length, 1);
   await Promise.all(pending);
-  assert.equal(await env.MEMORY.get("chatmemory:" + id), "Rolling summary refreshed.");
+  assert.equal(await env.MEMORY.get("memory:owner"), "Rolling summary refreshed.");
   const meta = await env.MEMORY.get("chatmeta:" + id, "json");
   assert.equal(meta.messageCount, 42);
+});
+
+test("voice transcription is protected and returns recognised speech", async () => {
+  const token = await signIn();
+  const audio = new Uint8Array([1, 2, 3, 4]);
+  env.AI.run = async (model, options) => {
+    assert.equal(model, "@cf/openai/whisper-large-v3-turbo");
+    assert.equal(options.language, "en");
+    return { text: "Hello from voice input." };
+  };
+  const denied = await worker.fetch(new Request("https://api.example/api/transcribe", {
+    method: "POST", headers: { "Content-Type": "audio/mp4" }, body: audio
+  }), env);
+  assert.equal(denied.status, 401);
+  const response = await worker.fetch(new Request("https://api.example/api/transcribe", {
+    method: "POST",
+    headers: { "Content-Type": "audio/mp4", Authorization: "Bearer " + token },
+    body: audio
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).text, "Hello from voice input.");
 });
