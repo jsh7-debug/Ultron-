@@ -322,6 +322,7 @@ function initialiseVoice() {
   let audioContext = null;
   let analyser = null;
   let voiceConversationActive = false;
+  let speechRecognitionFailed = false;
   let hasSpoken = false;
   let silenceStartedAt = 0;
   let noiseFloor = 0.008;
@@ -427,7 +428,7 @@ function initialiseVoice() {
     if (!voiceConversationActive || busy || mediaRecorder?.state === "recording") return;
     // Prefer live browser speech recognition so the user's words appear while speaking.
     // The three-second quiet timer submits the final transcript automatically.
-    if (SpeechRecognitionAPI && !mediaRecorder?.state) {
+    if (SpeechRecognitionAPI && !speechRecognitionFailed && !mediaRecorder?.state) {
       try {
         const live = new SpeechRecognitionAPI();
         let finalText = "";
@@ -468,8 +469,11 @@ function initialiseVoice() {
             voiceConversationActive = false;
             setVoiceState("idle", "Allow microphone and speech recognition access for this site.");
           } else if (voiceConversationActive && !busy) {
-            setVoiceState("idle", "Speech recognition paused. Reconnecting…");
-            setTimeout(window.jarvisContinueVoice, 700);
+            // Fall back when a mobile browser exposes SpeechRecognition but its audio service fails.
+            speechRecognitionFailed = true;
+            recognition = null;
+            setVoiceState("processing", "Switching to microphone recording…");
+            setTimeout(startRecording, 150);
           }
         };
         live.onend = () => {
@@ -594,9 +598,11 @@ function initialiseVoice() {
     } catch (error) {
       stopTracks();
       voiceConversationActive = false;
+      toggle.classList.remove("is-enabled");
+      toggle.textContent = "VOICE OFF";
       setVoiceState("idle", error.name === "NotAllowedError" || error.name === "PermissionDeniedError"
-        ? "Microphone permission was denied. Allow microphone access for this site."
-        : "Couldn't open the microphone. Check the site's microphone permission.");
+        ? "Microphone access was blocked. In iPhone Settings, allow microphone access for Safari, then reload this page."
+        : "Couldn't open the microphone. Check Safari's microphone permission and try again.");
     }
   };
 
