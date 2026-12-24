@@ -326,7 +326,7 @@ function initialiseVoice() {
   let silenceStartedAt = 0;
   let noiseFloor = 0.008;
   let speechFrames = 0;
-  const SILENCE_END_MS = 3000;
+  const SILENCE_END_MS = 2000;
   const MAX_RECORDING_MS = 60000;
 
   window.jarvisStopVoice = (message = "Voice conversation stopped.") => {
