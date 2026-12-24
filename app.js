@@ -1000,3 +1000,32 @@ document.querySelectorAll(".suggestion").forEach(button => {
 initialiseVoice();
 validateSession();
 console.log("J.A.R.V.I.S. interface initialised.");
+
+
+// Accessible slide-out navigation menu.
+(() => {
+  const toggle = document.getElementById("menuToggle");
+  const menu = document.getElementById("sideMenu");
+  const close = document.getElementById("menuClose");
+  const backdrop = document.getElementById("menuBackdrop");
+  if (!toggle || !menu || !close || !backdrop) return;
+  const setOpen = open => {
+    menu.classList.toggle("is-open", open);
+    backdrop.hidden = !open;
+    document.body.classList.toggle("menu-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    menu.setAttribute("aria-hidden", String(!open));
+    if (open) close.focus();
+    else toggle.focus();
+  };
+  toggle.addEventListener("click", () => setOpen(!menu.classList.contains("is-open")));
+  close.addEventListener("click", () => setOpen(false));
+  backdrop.addEventListener("click", () => setOpen(false));
+  menu.addEventListener("click", event => {
+    if (event.target.closest("button") && !event.target.closest("#menuClose")) setOpen(false);
+  });
+  document.getElementById("historySelect")?.addEventListener("change", () => setOpen(false));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && menu.classList.contains("is-open")) setOpen(false);
+  });
+})();
