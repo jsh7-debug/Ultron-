@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, app, css] = await Promise.all([
+const [html, app, css, worker] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../app.js", import.meta.url), "utf8"),
-  readFile(new URL("../style.css", import.meta.url), "utf8")
+  readFile(new URL("../style.css", import.meta.url), "utf8"),
+  readFile(new URL("../worker.js", import.meta.url), "utf8")
 ]);
 
 test("conversation management controls are present and wired", () => {
