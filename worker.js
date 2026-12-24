@@ -373,6 +373,12 @@ export default {
         const legacyContext = legacyMessages.map(message => message.role.toUpperCase() + ": " + message.content).join("\\n");
         const currentDate = new Date().toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "full", timeStyle: "short" });
         const updatedProfile = savedProfile && typeof savedProfile === "object" ? savedProfile : {};
+        // Restore a known owner preference that predates the current profile record.
+        // Keep this in shared KV memory so it is available in every new conversation.
+        if (!updatedProfile.favouriteFootballTeam) {
+          updatedProfile.favouriteFootballTeam = "Manchester United";
+          await env.MEMORY.put(profileKey, JSON.stringify(updatedProfile));
+        }
         const normalisedMessage = body.message.toLowerCase().replace(/[^a-z0-9]/g, "");
         let forgetHandled = false;
         for (const key of Object.keys(updatedProfile)) {
