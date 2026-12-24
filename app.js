@@ -482,7 +482,9 @@ function initialiseVoice() {
             submitted = true;
             input.value = finalText.trim();
             form.requestSubmit();
-          } else if (!submitted && voiceConversationActive && !busy) {
+          } else if (!submitted && voiceConversationActive && !busy && !speechRecognitionFailed) {
+            // Do not race the fallback scheduled by onerror. Safari may fire
+            // both error and end for the same failed recognition session.
             setTimeout(window.jarvisContinueVoice, 350);
           }
         };
