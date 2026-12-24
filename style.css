@@ -164,3 +164,31 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .voice-button.voice-conversation-active { background:linear-gradient(145deg,#087f98,#07566a);border-color:#00eaff;color:#fff;box-shadow:0 0 0 3px #009bb522; }
 .voice-button.is-listening { animation:voice-mode-glow 1.4s ease-in-out infinite alternate; }
 @keyframes voice-mode-glow { from { box-shadow:0 0 0 2px #009bb522,0 0 8px #009bb533; } to { box-shadow:0 0 0 5px #009bb533,0 0 24px #009bb577; } }
+
+
+/* Collapsible navigation drawer */
+.menu-toggle,.menu-close {
+  display:grid;place-items:center;border:1px solid var(--line);background:#0a222c;color:#d8f8fc;
+  border-radius:12px;width:42px;height:42px;font-size:20px;flex:0 0 42px;
+}
+.menu-toggle:hover,.menu-close:hover { background:#123a47;border-color:var(--accent); }
+.menu-backdrop { position:fixed;inset:0;background:#0009;z-index:40; }
+.menu-backdrop[hidden] { display:none; }
+.side-menu {
+  position:fixed;z-index:50;top:0;right:0;bottom:0;width:min( min(86vw,340px), 340px);
+  height:100dvh;margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:stretch;gap:9px;overflow-y:auto;overflow-x:hidden;
+  background:linear-gradient(180deg,#0b2732,#061820);border-left:1px solid #176075;
+  box-shadow:-18px 0 55px #0008;transform:translateX(105%);visibility:hidden;
+  transition:transform .22s ease,visibility .22s ease;overscroll-behavior:contain;
+}
+.side-menu.is-open { transform:translateX(0);visibility:visible; }
+.menu-heading { display:flex;align-items:center;justify-content:space-between;color:#8dddea;font-size:11px;font-weight:800;letter-spacing:.18em;padding:4px 0 13px;border-bottom:1px solid #174553aa;margin-bottom:5px; }
+.side-menu .text-button,.side-menu .history-select { width:100%;height:44px;text-align:left;padding:0 14px;font-size:11px; }
+.side-menu .history-select { max-width:none; }
+.side-menu .icon-button { width:100%;height:44px;text-align:left;padding-left:14px;font-size:16px; }
+.side-menu .menu-close { width:36px;height:36px;font-size:25px; }
+body.menu-open { overflow:hidden; }
+.signed-out .menu-toggle { display:none; }
+@media(min-width:650px) { .topbar-actions.side-menu { width:320px;max-width:none;margin:0; } }
+@media(prefers-reduced-motion:reduce) { .side-menu { transition:none; } }
