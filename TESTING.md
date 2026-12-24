@@ -33,7 +33,7 @@ Run these checks on the deployed website after signing in. The automated test su
 - [ ] Turn VOICE ON and confirm the enabled announcement is audible.
 - [ ] Send a message and confirm spoken output follows the streamed response.
 - [ ] Turn VOICE OFF and confirm speech stops.
-- [ ] Try the waveform microphone button and confirm it records, detects speech, stops after three seconds of silence and transcribes the message.
+- [ ] Try the waveform microphone button and confirm it records, detects speech, stops after two seconds of silence and transcribes the message.
 - [ ] If microphone access or transcription is unavailable, confirm J.A.R.V.I.S. explains the issue and offers a keyboard-dictation fallback.
 - [ ] Check the selected voice is British English where the device provides an en-GB voice.
 
