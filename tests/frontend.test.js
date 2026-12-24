@@ -54,8 +54,8 @@ test("voice button uses waveform icon and recorder-first input", () => {
 test('voice mode can automatically submit transcribed speech and resume listening after replies', () => { assert.match(app, /voiceConversationActive = true/); assert.match(app, /form\.requestSubmit\(\)/); assert.match(app, /jarvisContinueVoice/); assert.match(app, /finish\(\(\) =>/); });
 
 
-test("voice mode ends each turn after two seconds of detected silence and resumes listening", () => {
-  assert.ok(app.includes("const SILENCE_END_MS = 2000"));
+test("voice mode ends each turn after three seconds of detected silence and resumes listening", () => {
+  assert.ok(app.includes("const SILENCE_END_MS = 3000"));
   assert.ok(app.includes("analyser.getByteTimeDomainData(samples)"));
   assert.ok(app.includes("Date.now() - silenceStartedAt >= SILENCE_END_MS"));
   assert.ok(app.includes("setTimeout(window.jarvisContinueVoice, 250)"));
@@ -88,8 +88,8 @@ test("history view and new chat keep all composer controls in sync", () => {
 });
 
 
-test("voice turn detection responds after two seconds of silence", () => {
-  assert.match(app, /const SILENCE_END_MS = 2000;/);
+test("voice turn detection responds after three seconds of silence", () => {
+  assert.match(app, /const SILENCE_END_MS = 3000;/);
 });
 
 test("side menu contains navigation controls and supports closing", () => {
@@ -102,7 +102,7 @@ test("side menu contains navigation controls and supports closing", () => {
   assert.match(css, /\.menu-backdrop/);
 });
 
-test("voice mode shows live interim transcript and auto-submits after two seconds", () => {
+test("voice mode shows live interim transcript and auto-submits after three seconds", () => {
   assert.match(app, /live\.interimResults = true/);
   assert.match(app, /input\.value = visible/);
   assert.match(app, /setTimeout\(\(\) => \{/);
