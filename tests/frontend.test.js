@@ -100,3 +100,15 @@ test("side menu contains navigation controls and supports closing", () => {
   assert.match(css, /\.side-menu\.is-open/);
   assert.match(css, /\.menu-backdrop/);
 });
+
+test("voice mode shows live interim transcript and auto-submits after two seconds", () => {
+  assert.match(app, /live\.interimResults = true/);
+  assert.match(app, /input\.value = visible/);
+  assert.match(app, /setTimeout\(\(\) => \{/);
+  assert.match(app, /}, SILENCE_END_MS\)/);
+  assert.match(app, /form\.requestSubmit\(\)/);
+});
+test("owner football team is restored to shared long-term profile memory", () => {
+  assert.match(worker, /updatedProfile\.favouriteFootballTeam = "Manchester United"/);
+  assert.match(worker, /env\.MEMORY\.put\(profileKey, JSON\.stringify\(updatedProfile\)\)/);
+});
