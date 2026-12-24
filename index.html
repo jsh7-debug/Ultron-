@@ -16,7 +16,10 @@
         <h1>J.A.R.V.I.S.</h1>
         <p class="brand-meaning">Just A Rather Very Intelligent System</p>
       </div>
-      <div class="topbar-actions">
+      <button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sideMenu">☰</button>
+      <div id="menuBackdrop" class="menu-backdrop" hidden></div>
+      <nav id="sideMenu" class="topbar-actions side-menu" aria-label="Main menu" aria-hidden="true">
+        <div class="menu-heading"><span>MENU</span><button id="menuClose" class="menu-close" type="button" aria-label="Close menu">×</button></div>
         <select id="historySelect" class="history-select" aria-label="Previous conversations" disabled><option value="">HISTORY</option></select>
         <button id="renameChatBtn" class="text-button" type="button" hidden>RENAME</button>
         <button id="deleteChatBtn" class="text-button" type="button" hidden>DELETE</button>
@@ -29,7 +32,7 @@
         <button id="newChatBtn" class="text-button" type="button" hidden>NEW CHAT</button>
         <button id="logoutBtn" class="text-button" type="button">LOG OUT</button>
         <button id="clearBtn" class="icon-button" aria-label="Clear conversation" title="Clear conversation" disabled>⌫</button>
-      </div>
+      </nav>
     </header>
 
     <section class="login-panel" id="loginPanel">
