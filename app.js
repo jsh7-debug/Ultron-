@@ -331,6 +331,8 @@ function initialiseVoice() {
 
   window.jarvisStopVoice = (message = "Voice conversation stopped.") => {
     voiceConversationActive = false;
+    try { recognition?.stop(); } catch {}
+    recognition = null;
     if (mediaRecorder && mediaRecorder.state === "recording") {
       mediaRecorder.onstop = () => { recordedChunks = []; stopTracks(); };
       try { mediaRecorder.stop(); } catch { stopTracks(); }
@@ -423,6 +425,70 @@ function initialiseVoice() {
 
   const startRecording = async () => {
     if (!voiceConversationActive || busy || mediaRecorder?.state === "recording") return;
+    // Prefer live browser speech recognition so the user's words appear while speaking.
+    // The two-second quiet timer submits the final transcript automatically.
+    if (SpeechRecognitionAPI && !mediaRecorder?.state) {
+      try {
+        const live = new SpeechRecognitionAPI();
+        let finalText = "";
+        let submitted = false;
+        let quietTimer = null;
+        live.lang = "en-GB";
+        live.continuous = true;
+        live.interimResults = true;
+        live.maxAlternatives = 1;
+        live.onstart = () => setVoiceState("listening", "Listening — your words will appear here…");
+        live.onresult = event => {
+          let interim = "";
+          for (let index = event.resultIndex; index < event.results.length; index++) {
+            const result = event.results[index];
+            const phrase = result?.[0]?.transcript || "";
+            if (result.isFinal) finalText += phrase;
+            else interim += phrase;
+          }
+          const visible = (finalText + interim).trim();
+          if (visible) {
+            input.value = visible;
+            resizeComposer();
+            scrollToLatest();
+            setVoiceState("listening", "Listening…");
+            if (quietTimer) clearTimeout(quietTimer);
+            quietTimer = setTimeout(() => {
+              if (submitted || !voiceConversationActive) return;
+              submitted = true;
+              try { live.stop(); } catch {}
+              input.value = (finalText || visible).trim();
+              if (input.value) form.requestSubmit();
+            }, SILENCE_END_MS);
+          }
+        };
+        live.onerror = event => {
+          if (quietTimer) clearTimeout(quietTimer);
+          if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            voiceConversationActive = false;
+            setVoiceState("idle", "Allow microphone and speech recognition access for this site.");
+          } else if (voiceConversationActive && !busy) {
+            setVoiceState("idle", "Speech recognition paused. Reconnecting…");
+            setTimeout(window.jarvisContinueVoice, 700);
+          }
+        };
+        live.onend = () => {
+          if (quietTimer) clearTimeout(quietTimer);
+          if (!submitted && finalText.trim() && voiceConversationActive && !busy) {
+            submitted = true;
+            input.value = finalText.trim();
+            form.requestSubmit();
+          } else if (!submitted && voiceConversationActive && !busy) {
+            setTimeout(window.jarvisContinueVoice, 350);
+          }
+        };
+        recognition = live;
+        live.start();
+        return;
+      } catch {
+        recognition = null;
+      }
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       if (SpeechRecognitionAPI) {
         try {
