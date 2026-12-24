@@ -326,7 +326,7 @@ function initialiseVoice() {
   let silenceStartedAt = 0;
   let noiseFloor = 0.008;
   let speechFrames = 0;
-  const SILENCE_END_MS = 2000;
+  const SILENCE_END_MS = 3000;
   const MAX_RECORDING_MS = 60000;
 
   window.jarvisStopVoice = (message = "Voice conversation stopped.") => {
@@ -426,7 +426,7 @@ function initialiseVoice() {
   const startRecording = async () => {
     if (!voiceConversationActive || busy || mediaRecorder?.state === "recording") return;
     // Prefer live browser speech recognition so the user's words appear while speaking.
-    // The two-second quiet timer submits the final transcript automatically.
+    // The three-second quiet timer submits the final transcript automatically.
     if (SpeechRecognitionAPI && !mediaRecorder?.state) {
       try {
         const live = new SpeechRecognitionAPI();
