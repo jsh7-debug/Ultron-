@@ -85,3 +85,8 @@ test("history view and new chat keep all composer controls in sync", () => {
   assert.match(app, /viewingHistory = true;\s*viewingConversationId = id;\s*setSignedIn\(true\)/);
   assert.match(app, /viewingHistory = false;\s*viewingConversationId = null;\s*setSignedIn\(true\)/);
 });
+
+
+test("voice turn detection responds after two seconds of silence", () => {
+  assert.match(app, /const SILENCE_END_MS = 2000;/);
+});
