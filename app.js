@@ -612,6 +612,8 @@ function initialiseVoice() {
       window.speechSynthesis.resume();
     } else {
       voiceConversationActive = false;
+      try { recognition?.stop(); } catch {}
+      recognition = null;
       stopRecording();
       window.speechSynthesis.cancel();
       setVoiceState("idle", "Voice conversation stopped.");
@@ -622,6 +624,8 @@ function initialiseVoice() {
     if (shutdownActive || viewingHistory || !token || busy) return;
     if (voiceConversationActive) {
       voiceConversationActive = false;
+      try { recognition?.stop(); } catch {}
+      recognition = null;
       stopRecording();
       setVoiceState("idle", "Voice conversation stopped.");
       return;
