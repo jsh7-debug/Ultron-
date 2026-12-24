@@ -465,16 +465,16 @@ function initialiseVoice() {
         };
         live.onerror = event => {
           if (quietTimer) clearTimeout(quietTimer);
-          if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-            voiceConversationActive = false;
-            setVoiceState("idle", "Allow microphone and speech recognition access for this site.");
-          } else if (voiceConversationActive && !busy) {
-            // Fall back when a mobile browser exposes SpeechRecognition but its audio service fails.
-            speechRecognitionFailed = true;
-            recognition = null;
-            setVoiceState("processing", "Switching to microphone recording…");
-            setTimeout(startRecording, 150);
-          }
+          if (!voiceConversationActive || busy) return;
+          // Safari/iOS can report "not-allowed" from its Web Speech service even
+          // when the website's microphone permission is enabled. Do not treat
+          // that as a definitive device-permission denial: switch to getUserMedia
+          // and let the actual microphone API confirm access.
+          speechRecognitionFailed = true;
+          try { live.stop(); } catch {}
+          if (recognition === live) recognition = null;
+          setVoiceState("processing", "Opening microphone…");
+          setTimeout(startRecording, 150);
         };
         live.onend = () => {
           if (quietTimer) clearTimeout(quietTimer);
