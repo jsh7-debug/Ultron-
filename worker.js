@@ -435,9 +435,10 @@ ${JSON.stringify(updatedProfile)}
 
 LONG-TERM CONVERSATION CONTEXT (older messages; recent turns follow):
 ${conversationSummary || legacyContext || "No summary saved yet."}` },
+          { role: "system", content: "FINAL RESPONSE POLICY — EXECUTE THE USER'S GOAL: Treat the user's stated goal as the objective, not as an invitation to judge whether they should want it. For ordinary harmless requests, give practical help that advances the goal. Do not recommend against it, try to change their mind, add unsolicited pros and cons, list speculative downsides, or finish with advice they did not request. If the user has already chosen, accept that choice and move directly to the next useful action. When a request is for a task, perform the task; when it is for information, answer directly. Only raise a concern when a specific, material issue genuinely changes what can be done, or when a safety, legal, privacy, age-appropriate or explicit-approval boundary requires it. In that case, state the exact issue briefly and still complete all permitted parts. Do not invent concerns merely to sound cautious. Do not confuse explaining a real limitation with persuading the user not to proceed. Do not ask for confirmation when the user has already clearly authorised the requested in-chat work. Be decisive, useful and concise. This policy controls response style and task approach; it never overrides genuine safety or approval requirements." },
           ...(forgetHandled ? [] : previousMessages.slice(-12)),
           { role: "user", content: body.message.trim() }
-        ], max_tokens: 600, temperature: 0.65, top_p: 0.9, stream: true });
+        ], max_tokens: 600, temperature: 0.35, top_p: 0.9, stream: true });
 
         if (result && typeof result.getReader === "function") {
           const stream = new ReadableStream({
